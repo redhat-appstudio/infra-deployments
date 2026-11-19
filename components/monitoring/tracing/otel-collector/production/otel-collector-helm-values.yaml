@@ -37,6 +37,39 @@ config:
         - key: collector.clustername
           action: insert
           value: production
+    filter/mttb:
+      error_mode: ignore
+      traces:
+        span:
+          - instrumentation_scope.name == nil
+          - not(IsMatch(instrumentation_scope.name, "^(pipelines-as-code|integration-service|release-service)$"))
+    transform/mttb-service-name:
+      error_mode: ignore
+      trace_statements:
+        - context: span
+          statements:
+            - >-
+              set(resource.attributes["service.name"], instrumentation_scope.name)
+              where instrumentation_scope.name != nil and
+              (resource.attributes["service.name"] == nil or
+              IsMatch(resource.attributes["service.name"], "^unknown_service"))
+  connectors:
+    span_metrics/mttb:
+      metrics_expiration: 1h
+      series_expiration: 1h
+      histogram:
+        unit: s
+        explicit:
+          buckets: [30s, 1m, 2m, 5m, 10m, 20m, 40m, 1h, 2h, 4h, 8h]
+      dimensions:
+        - name: namespace
+        - name: cicd.pipeline.action.name
+        - name: cicd.pipeline.result
+      exemplars:
+        enabled: true
+      metrics_flush_interval: 30s
+      resource_metrics_key_attributes:
+        - service.name
   receivers:
     jaeger: null
     prometheus: null
@@ -64,9 +97,20 @@ config:
           - attributes/prod
         receivers:
           - otlp
+      traces/prod-mttb:
+        receivers:
+          - otlp
+        processors:
+          - memory_limiter
+          - filter/mttb
+          - transform/mttb-service-name
+          - batch
+        exporters:
+          - span_metrics/mttb
       metrics:
         receivers:
         - otlp
+        - span_metrics/mttb
         processors:
         - memory_limiter
         - batch
