@@ -1,0 +1,33 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base/pipeline-queue
+  - multikueue-spokes-config.yaml
+
+patches:
+  - target:
+      kind: ClusterQueue
+      name: cluster-pipeline-queue
+    options:
+      allowNameChange: true
+    patch: |-
+      - op: replace
+        path: /metadata/name
+        value: cluster-spoke-pipeline-queue
+      - op: add
+        path: /spec/admissionChecksStrategy
+        value:
+          admissionChecks:
+            - name: multikueue-spokes
+
+# Each component supplies one name for its registration and the hub's membership list.
+configMapGenerator:
+  - name: spoke-registration
+    literals:
+      - name=
+    options:
+      annotations:
+        config.kubernetes.io/local-config: "true"
+components:
+  - k-components/kflux-spoke-stg-01a
+  - k-components/kflux-spoke-stg-01b
