@@ -14,6 +14,12 @@ spec:
         for i, condition in ipairs(obj.status.conditions) do
           if condition.type == "Ready" then
             if condition.status == "True" then
+              -- Ready must be for the current generation (metav1 condition contract).
+              if condition.observedGeneration == nil or condition.observedGeneration ~= obj.metadata.generation then
+                hs.status = "Progressing"
+                hs.message = "Waiting for Ready to reflect current generation"
+                return hs
+              end
               hs.status = "Healthy"
               hs.message = condition.message
               return hs
