@@ -736,3 +736,80 @@ spec:
     - assert:
         file: resources/expected-localqueue.yaml
         template: true
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/kyverno/chainsaw/main/.schemas/json/test-chainsaw-v1alpha1.json
+apiVersion: chainsaw.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: kueue-bootstrap-queue-localqueue-drift-is-repaired
+spec:
+  description: |
+    Tests that Kyverno's synchronize repairs a manually drifted LocalQueue.
+    The background controller must patch the generated resource to restore
+    the expected spec, which requires the patch verb on localqueues.
+  concurrent: false
+  namespace: kueue-queue-drift
+  bindings:
+  - name: suffix
+    value: drift-repair
+  steps:
+  - name: given-localqueue-crd-exists
+    description: |
+      Install the Kueue LocalQueue CRD so the API server accepts LocalQueue objects in the test cluster.
+    try:
+    - apply:
+        file: ./resources/localqueue-crd.yaml
+  - name: given-kyverno-has-permission-on-resources
+    description: |
+      Apply Kyverno RBAC so the policy engine can generate and reconcile LocalQueue resources.
+    try:
+    - apply:
+        file: ../kyverno-admission-cluster-role.yaml
+    - apply:
+        file: ../kyverno-background-cluster-role.yaml
+  - name: given-cluster-policy-is-ready
+    description: |
+      Apply the queue bootstrap ClusterPolicy and assert Kyverno reports the policy as ready before exercising generation.
+    try:
+    - apply:
+        file: ../bootstrap-tenant-namespace-queue-cp.yaml
+    - assert:
+        file: chainsaw-assert-clusterpolicy.yaml
+  - name: when-tenant-labeled-namespace-is-created
+    description: |
+      Create a namespace labeled konflux-ci.dev/type=tenant so the policy should generate a LocalQueue.
+    try:
+    - apply:
+        file: resources/namespace-tenant.yaml
+        template: true
+  - name: then-localqueue-is-created
+    description: |
+      Assert the expected pipelines-queue LocalQueue exists and matches the fixture (name and spec).
+    try:
+    - assert:
+        file: resources/expected-localqueue.yaml
+        template: true
+  - name: when-localqueue-is-manually-drifted
+    description: |
+      Patch the LocalQueue stopPolicy out-of-band (not via the namespace annotation)
+      so it no longer matches what the generate rule produces.
+    try:
+    - patch:
+        resource:
+          apiVersion: kueue.x-k8s.io/v1beta2
+          kind: LocalQueue
+          metadata:
+            name: pipelines-queue
+            namespace: (join('-', [$namespace, $suffix]))
+          spec:
+            stopPolicy: Hold
+        template: true
+  - name: then-localqueue-is-repaired
+    description: |
+      Assert the LocalQueue is restored to the generated spec (stopPolicy None).
+      Kyverno's synchronize must patch the drifted resource, which fails
+      without the patch verb on localqueues.
+    try:
+    - assert:
+        file: resources/expected-localqueue.yaml
+        template: true
