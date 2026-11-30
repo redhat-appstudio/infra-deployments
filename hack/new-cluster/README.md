@@ -34,7 +34,10 @@ production (`ring-2` through `ring-4`) retains Helm until each ring is promoted.
 The tenant cluster list selects the new overlay in the trust-manager ApplicationSet.
 For staging bootstrap, first install and enable the cert-manager Operator's
 TrustManager add-on, then sync trust-manager and verify its default CA source
-and readiness before syncing Bundles.
+and readiness before syncing Bundles. Migrating an existing cluster from the
+Helm chart to the Operator needs extra steps (removing the Helm Deployment,
+forcing an Operator reconcile and untracking the retained Helm resources in
+ArgoCD); see `components/trust-manager/README.md`.
 
 ## Prerequisite
 
