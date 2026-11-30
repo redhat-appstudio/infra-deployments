@@ -1,12 +1,10 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-  - github.com/minio/operator?ref=v5.0.15
   - base-snapshot
   - rbac
   - secrets
-  - minio-tenant.yaml
-  - minio-create-bucket-job.yaml
+  - versitygw
   - tekton-chains-signing-secret-job.yaml
 
 patches:
@@ -20,7 +18,6 @@ patches:
   - path: patches/delete-testing-sa-patch.yaml
   - path: patches/delete-testing-crb-patch.yaml
   - path: patches/delete-testing-rb-patch.yaml
-  - path: patches/add-argocd-skip-dry-run-annotation-patch.yaml
 
   # Service exporter settings
   - path: patches/service-exporter-resources.yaml
@@ -95,16 +92,16 @@ patches:
       - op: replace
         path: /spec/result/options/deployments/tekton-results-watcher/spec/template/spec/containers/0/args/2
         value: "-store_deadline=1m"
-      # Configure minio S3 cert
+      # Trust the OpenShift service CA that signs the VersityGW serving cert.
       - op: replace
         path: /spec/result/options/deployments/tekton-results-api/spec/template/spec/volumes/0
         value:
           name: ca-s3
-          secret:
+          configMap:
+            name: openshift-service-ca.crt
             items:
-              - key: public.crt
+              - key: service-ca.crt
                 path: s3-cert.crt
-            secretName: storage-tls
       - op: replace
         path: /spec/result/options/deployments/tekton-results-api/spec/template/spec/containers/0/volumeMounts/0
         value:
@@ -115,90 +112,3 @@ patches:
     target:
       kind: TektonConfig
       name: config
-
-  # Minio requires patching even though it's only in ring 0 because it's provided
-  # via the helm chart.
-  # Minio operator services
-  - path: patches/minio-patches/add-dangling-service-annotation.yaml
-    target:
-      kind: Service
-      name: operator
-      namespace: minio-operator
-  # Minio operator deployments
-  - path: patches/minio-patches/update-minio-operator-image-patch.yaml
-    target:
-      kind: Deployment
-      name: minio-operator
-      namespace: minio-operator
-  - path: patches/minio-patches/remove-containers-security-context-patch.yaml
-    target:
-      kind: Deployment
-      name: minio-operator
-      namespace: minio-operator
-  - path: patches/minio-patches/add-template-argocd-sync-options-annotation-patch.yaml
-    target:
-      kind: Deployment
-      name: minio-operator
-      namespace: minio-operator
-  - path: patches/minio-patches/add-read-only-root-fs-annotation-patch.yaml
-    target:
-      kind: Deployment
-      name: minio-operator
-      namespace: minio-operator
-  - path: patches/minio-patches/update-replicas-count-patch.yaml
-    target:
-      kind: Deployment
-      name: minio-operator
-      namespace: minio-operator
-  # --- Minio operator deployment resources limits & requests
-  - target:
-      kind: Deployment
-      name: minio-operator
-      namespace: minio-operator
-    patch: |
-      - op: add
-        path: /spec/template/spec/containers/0/resources/limits
-        value:
-          cpu: 200m
-          memory: 256Mi
-      - op: add
-        path: /spec/template/spec/containers/0/resources/requests
-        value:
-          cpu: 50m
-          memory: 128Mi
-  # Console deployment
-  - path: patches/minio-patches/update-minio-operator-image-patch.yaml
-    target:
-      kind: Deployment
-      name: console
-      namespace: minio-operator
-  - path: patches/minio-patches/remove-containers-security-context-patch.yaml
-    target:
-      kind: Deployment
-      name: console
-      namespace: minio-operator
-  - path: patches/minio-patches/add-template-argocd-sync-options-annotation-patch.yaml
-    target:
-      kind: Deployment
-      name: console
-      namespace: minio-operator
-  - path: patches/minio-patches/add-containers-fs-security-context-patch.yaml
-    target:
-      kind: Deployment
-      name: console
-      namespace: minio-operator
-  # --- Console deployment resources limits & requests
-  - target:
-      kind: Deployment
-      name: console
-      namespace: minio-operator
-    patch: |
-      - op: add
-        path: /spec/template/spec/containers/0/resources
-        value:
-          limits:
-            cpu: 100m
-            memory: 128Mi
-          requests:
-            cpu: 50m
-            memory: 64Mi

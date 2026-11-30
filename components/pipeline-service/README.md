@@ -41,6 +41,8 @@ The resources here, which run in the `tekton-results` namespace, deploy the main
 
 The API, API for Watcher, and Watcher `Deployments`/`Services` are ran here in addition to a scaled-to-zero retention-policy agent that prunes results after certain configured period of time. An external `Route` is configured for the API, and `ServiceMonitor`s exist for both the API and Watcher services. `ExternalSecret`s pull DB and S3 credentials from Vault and aggregated `tekton-results-admin`/`-readonly`/`-readwrite` ClusterRoles control who can read or manage results.
 
+The ring-0 development overlay provides a single-replica, PVC-backed VersityGW S3 service for Tekton Results. Staging and production overlays continue to use their externally managed S3 buckets.
+
 ### Testing Resources
 
 Deploys a dedicated namespace and RBAC used by Tekton Results end-to-end/smoke tests.

@@ -1,0 +1,71 @@
+---
+# VersityGW Helm chart 0.4.11; keep this development-only deployment pinned.
+fullnameOverride: versitygw
+replicaCount: 1
+
+# A single POSIX-backed replica uses one RWO PVC, so replacement must be
+# serialized rather than performed as a rolling update.
+strategy:
+  type: Recreate
+
+image:
+  repository: ghcr.io/versity/versitygw
+  tag: v1.11.0
+  pullPolicy: IfNotPresent
+
+# OpenShift assigns the UID/GID and supplemental group through the SCC.
+podSecurityContext:
+  fsGroup: null
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+      - ALL
+  readOnlyRootFilesystem: true
+  runAsNonRoot: true
+  runAsUser: null
+  runAsGroup: null
+
+service:
+  type: ClusterIP
+
+auth:
+  existingSecret: versitygw-credentials
+
+gateway:
+  backend:
+    type: posix
+    args: /mnt/data
+  port: 9000
+  region: us-east-1
+  logLevel: silent
+
+admin:
+  enabled: false
+
+webui:
+  enabled: false
+
+persistence:
+  enabled: true
+  create: true
+  size: 1Gi
+  accessMode: ReadWriteOnce
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 256Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+# Use the OpenShift service-serving certificate generated on the chart Service.
+tls:
+  enabled: true
+
+certificate:
+  secretName: versitygw-tls
