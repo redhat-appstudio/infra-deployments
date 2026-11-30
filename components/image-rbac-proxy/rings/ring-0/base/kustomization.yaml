@@ -4,11 +4,19 @@ namespace: image-rbac-proxy
 resources:
 - base-snapshot
 - oauth
-- https://github.com/konflux-ci/image-rbac-proxy/deploy/development/base?ref=a5ed45a171cdd7df17aa8553758eb8e3c733ddc0
+- https://github.com/konflux-ci/image-rbac-proxy/deploy/development/base?ref=6c5489b50700e71772db232c9c536386e32aee80
+vars:
+- name: DEX_DEPLOYMENT_NAME
+  objref:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: dex
+  fieldref:
+    fieldpath: metadata.name
 images:
 - name: memcached
   newName: quay.io/kubearchive/memcached
   newTag: 1.6.39
 - name: quay.io/konflux-ci/image-rbac-proxy
   newName: quay.io/konflux-ci/image-rbac-proxy
-  newTag: a5ed45a171cdd7df17aa8553758eb8e3c733ddc0
+  newTag: 6c5489b50700e71772db232c9c536386e32aee80
