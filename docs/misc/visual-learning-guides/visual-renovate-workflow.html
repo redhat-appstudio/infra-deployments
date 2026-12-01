@@ -280,11 +280,11 @@
                     <div class="step-title">Component PR Merges</div>
                     <div class="step-time">Time: 0 minutes</div>
                     <div class="step-description">
-                        A developer's PR merges in a component repository (e.g., build-service). This is the starting point 
+                        A developer's PR merges in a component repository (e.g., application-service, deployed from components/has). This is the starting point
                         of the entire automated workflow.
                     </div>
                     <div class="example-pr">
-                        <div class="example-pr-title">Example: PR #1234 in konflux-ci/build-service</div>
+                        <div class="example-pr-title">Example: PR #1234 in redhat-appstudio/application-service</div>
                         Title: Add support for new build platform<br>
                         Status: ✅ Merged to main branch
                     </div>
@@ -303,14 +303,14 @@
                     </div>
                     <div class="code-block">
 <span class="code-comment"># GitHub Actions or other CI builds and pushes image</span>
-docker build -t quay.io/konflux-ci/build-service:main .
-docker push quay.io/konflux-ci/build-service:main
+docker build -t quay.io/redhat-appstudio/application-service:main .
+docker push quay.io/redhat-appstudio/application-service:main
 
 <span class="code-comment"># Multiple tags are created:</span>
 <span class="code-highlight">:latest</span>                              <span class="code-comment"># Always points to latest main</span>
 <span class="code-highlight">:main-abc123d</span>                        <span class="code-comment"># Branch + short commit SHA</span>
 <span class="code-highlight">:sha-abc123def456789...</span>             <span class="code-comment"># Full commit SHA</span>
-<span class="code-highlight">:affd5b51b3d597ae73a84702e82da7df215915db</span> <span class="code-comment"># Actual example!</span>
+<span class="code-highlight">:affd5b51b3d597ae73a84702e82da7df215915db</span> <span class="code-comment"># New full SHA in this walkthrough</span>
                     </div>
                 </div>
             </div>
@@ -327,7 +327,7 @@ docker push quay.io/konflux-ci/build-service:main
                     </div>
                     <div class="code-block">
 <span class="code-comment"># Renovate scans quay.io registry</span>
-GET https://quay.io/api/v1/repository/konflux-ci/build-service/tag/
+GET https://quay.io/api/v1/repository/redhat-appstudio/application-service/tag/
 
 <span class="code-comment"># Returns all available tags</span>
 {
@@ -338,8 +338,9 @@ GET https://quay.io/api/v1/repository/konflux-ci/build-service/tag/
   ]
 }
 
-<span class="code-comment"># Compares with current infra-deployments/components/build-service/*/kustomization.yaml</span>
-<span class="code-comment"># Current: old456e</span>
+<span class="code-comment"># Compares with components/has/base/kustomization.yaml</span>
+<span class="code-comment"># and components/has/production/base/kustomization.yaml</span>
+<span class="code-comment"># Current: ad51acd4301639c1e35399f2218671cf17a6e68e</span>
 <span class="code-comment"># Latest:  affd5b51b3d597ae73a84702e82da7df215915db ← NEW!</span>
                     </div>
                     
@@ -357,22 +358,24 @@ GET https://quay.io/api/v1/repository/konflux-ci/build-service/tag/
                     <div class="step-title">Renovate Creates Git Branch</div>
                     <div class="step-time">Duration: 1-2 minutes</div>
                     <div class="step-description">
-                        Renovate clones infra-deployments, creates a new branch, and updates the image reference in the 
-                        kustomization.yaml files for all environments (development, staging, production).
+                        Renovate clones infra-deployments, creates a new branch, and updates the image reference in
+                        <code>components/has/base/kustomization.yaml</code> and
+                        <code>components/has/production/base/kustomization.yaml</code>.
                     </div>
                     <div class="code-block">
 <span class="code-comment"># Branch created by Renovate</span>
-renovate/konflux-ci-build-service-affd5b51
+renovate/redhat-appstudio-application-service-affd5b51
 
 <span class="code-comment"># Files updated (REAL LOCATIONS in your workspace!):</span>
-📝 components/build-service/development/kustomization.yaml
-📝 components/build-service/staging/base/kustomization.yaml
-📝 components/build-service/production/base/kustomization.yaml
+📝 components/has/base/kustomization.yaml
+📝 components/has/production/base/kustomization.yaml
+<span class="code-comment"># development/ and staging/base import base, so they pick up that pin.</span>
+<span class="code-comment"># production/base repeats the image pin instead of importing base.</span>
 
 <span class="code-comment"># What changes:</span>
 images:
-- name: quay.io/konflux-ci/build-service
-  newName: quay.io/konflux-ci/build-service
+- name: quay.io/redhat-appstudio/application-service
+  newName: quay.io/redhat-appstudio/application-service
   newTag: <span class="code-highlight">affd5b51b3d597ae73a84702e82da7df215915db</span>  <span class="code-comment">← UPDATED!</span>
                     </div>
                 </div>
@@ -389,26 +392,26 @@ images:
                     </div>
                     <div class="real-example">
                         <h3>🎯 Real Example PR Structure</h3>
-                        <strong>Title:</strong> Update konflux-ci/build-service Docker tag to affd5b51<br><br>
+                        <strong>Title:</strong> Update redhat-appstudio/application-service Docker tag to affd5b51<br><br>
                         <strong>Body:</strong>
                         <div class="code-block" style="background: white; color: #2d3748; margin-top: 10px;">
 This PR contains the following updates:
 
 | Package | Update | Change |
 |---------|--------|--------|
-| quay.io/konflux-ci/build-service | digest | `old456e` -> `affd5b51` |
+| quay.io/redhat-appstudio/application-service | digest | `ad51acd4` -> `affd5b51` |
 
-🔗 <span class="code-highlight">Source PR: https://github.com/konflux-ci/build-service/pull/1234</span>
+🔗 <span class="code-highlight">Source PR: https://github.com/redhat-appstudio/application-service/pull/1234</span>
 
 📝 Commits included in this update:
 - abc123d - Add support for new build platform (@developer)
 - def456e - Fix build template validation (@developer)
 
 ---
-📦 Updated in: development, staging, production
+📦 Updated in: components/has/base and components/has/production/base
 🤖 Automated by MintMaker/Renovate
                         </div>
-                        <strong>Files Changed:</strong> 3 (dev, staging, prod kustomization.yaml)<br>
+                        <strong>Files Changed:</strong> 2 (base and production/base kustomization.yaml)<br>
                         <strong>Assignees:</strong> None (automated)<br>
                         <strong>Labels:</strong> dependencies, automated
                     </div>
@@ -429,7 +432,7 @@ This PR contains the following updates:
 <span class="code-comment"># OpenShift CI workflow</span>
 1. Provision OpenShift 4.17 cluster on AWS
 2. Clone infra-deployments at PR branch
-3. Run bootstrap script with NEW build-service image
+3. Run bootstrap script with NEW application-service image
 4. Run E2E tests (see separate visual guide!)
 5. Report results back to GitHub PR
 
@@ -472,23 +475,22 @@ This PR contains the following updates:
                     <div class="step-title">ArgoCD Deploys to Clusters</div>
                     <div class="step-time">Duration: 3-5 minutes per environment</div>
                     <div class="step-description">
-                        After merge, ArgoCD (running in actual clusters) detects the manifest change and syncs the new image 
-                        to development, then staging, then production environments.
+                        After merge, ArgoCD (running in actual clusters) detects the manifest change and syncs the new image to development, then staging, then production.
                     </div>
                     <div class="code-block">
 <span class="code-comment"># ArgoCD sync process</span>
 1. ArgoCD polls infra-deployments every 3 minutes
-2. Detects: components/build-service/.../kustomization.yaml changed
+2. Detects: components/has/.../kustomization.yaml changed
 3. Marks Application as "OutOfSync"
 4. Automatically syncs (or waits for approval)
 5. Kubernetes pulls new image: 
-   quay.io/konflux-ci/build-service@sha256:...
-6. Performs rolling update of build-service pods
+   quay.io/redhat-appstudio/application-service@sha256:...
+6. Performs rolling update of application-service pods
 7. New pods start with updated image
 8. Old pods terminate after new ones are healthy
 
 <span class="code-comment"># Result:</span>
-<span class="code-highlight">build-service is now running with your merged changes!</span>
+<span class="code-highlight">application-service is now running with your merged changes!</span>
                     </div>
                 </div>
             </div>
@@ -553,8 +555,8 @@ This PR contains the following updates:
             </div>
             
             <div class="key-fact">
-                <strong>🎯 What Gets Updated:</strong> Renovate updates ALL environments in one PR: development, staging, AND 
-                production. This ensures consistency across environments and reduces the number of PRs.
+                <strong>🎯 What Gets Updated:</strong> Renovate updates the image pin in <code>components/has/base/kustomization.yaml</code> and <code>components/has/production/base/kustomization.yaml</code> in one PR.
+                Development and staging import the base pin. Production carries its own copy.
             </div>
             
             <div class="key-fact">
@@ -576,26 +578,20 @@ This PR contains the following updates:
                 </code>
                 <div style="display: flex; gap: 10px; margin-top: 15px; flex-wrap: wrap;">
                     <span style="background: #e2e8f0; padding: 5px 12px; border-radius: 15px; font-size: 0.85em;">base/</span>
-                    <span style="background: #e2e8f0; padding: 5px 12px; border-radius: 15px; font-size: 0.85em;">development/</span>
-                    <span style="background: #e2e8f0; padding: 5px 12px; border-radius: 15px; font-size: 0.85em;">staging/</span>
-                    <span style="background: #e2e8f0; padding: 5px 12px; border-radius: 15px; font-size: 0.85em;">production/</span>
+                    <span style="background: #e2e8f0; padding: 5px 12px; border-radius: 15px; font-size: 0.85em;">rings/</span>
                 </div>
             </div>
             
             <!-- Files Renovate Updates -->
             <div style="background: #f0fff4; border-radius: 10px; padding: 20px; margin-bottom: 20px; border-left: 4px solid #48bb78;">
-                <h3 style="color: #2f855a; margin-bottom: 15px;">📝 Files Renovate Updates (build-service example)</h3>
+                <h3 style="color: #2f855a; margin-bottom: 15px;">📝 Files Renovate Updates (has example)</h3>
                 <div style="display: flex; flex-direction: column; gap: 10px;">
                     <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                        <code style="background: #2d3748; color: #68d391; padding: 8px 12px; border-radius: 5px; font-size: 0.9em;">components/build-service/development/kustomization.yaml</code>
+                        <code style="background: #2d3748; color: #68d391; padding: 8px 12px; border-radius: 5px; font-size: 0.9em;">components/has/base/kustomization.yaml</code>
                         <span style="color: #48bb78; font-weight: bold;">← Renovate updates</span>
                     </div>
                     <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                        <code style="background: #2d3748; color: #68d391; padding: 8px 12px; border-radius: 5px; font-size: 0.9em;">components/build-service/staging/base/kustomization.yaml</code>
-                        <span style="color: #48bb78; font-weight: bold;">← And this</span>
-                    </div>
-                    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                        <code style="background: #2d3748; color: #68d391; padding: 8px 12px; border-radius: 5px; font-size: 0.9em;">components/build-service/production/base/kustomization.yaml</code>
+                        <code style="background: #2d3748; color: #68d391; padding: 8px 12px; border-radius: 5px; font-size: 0.9em;">components/has/production/base/kustomization.yaml</code>
                         <span style="color: #48bb78; font-weight: bold;">← And this</span>
                     </div>
                 </div>
@@ -604,11 +600,11 @@ This PR contains the following updates:
             <!-- What Changes -->
             <div style="background: #fff3cd; border-radius: 10px; padding: 20px; margin-bottom: 20px; border-left: 4px solid #fbbf24;">
                 <h3 style="color: #d97706; margin-bottom: 15px;">🔄 What Changes in Each File</h3>
-                <p style="color: #4a5568; margin-bottom: 10px;">Each kustomization.yaml contains an <code>images:</code> section:</p>
+                <p style="color: #4a5568; margin-bottom: 10px;">Both files contain this <code>images:</code> section. The tag in the repo today is <code>ad51acd4301639c1e35399f2218671cf17a6e68e</code>:</p>
                 <div class="code-block" style="margin: 0;">
 images:
-- name: quay.io/konflux-ci/build-service
-  newName: quay.io/konflux-ci/build-service
+- name: quay.io/redhat-appstudio/application-service
+  newName: quay.io/redhat-appstudio/application-service
   newTag: <span class="code-highlight">affd5b51b3d597...</span>  <span class="code-comment">← This line changes!</span>
                 </div>
             </div>
