@@ -21,10 +21,6 @@ rules:
     resources: [certificates, issuers]
     resourceNames: [trust-manager]
     verbs: [get, patch]
-  - apiGroups: [rbac.authorization.k8s.io]
-    resources: [roles, rolebindings]
-    resourceNames: [trust-manager, "trust-manager:leaderelection"]
-    verbs: [get, patch]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
