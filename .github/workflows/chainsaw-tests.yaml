@@ -27,6 +27,8 @@ jobs:
   chainsaw-test:
     name: Run Chainsaw tests
     runs-on: ubuntu-latest
+    env:
+      KIND_VERSION: v0.31.0
     needs: ["find-chainsaw-tests"]
     strategy:
       fail-fast: false
@@ -34,8 +36,29 @@ jobs:
         directory: ${{ fromJSON(needs.find-chainsaw-tests.outputs.directories) }}
 
     steps:
+    - name: Download and verify Kind
+      if: runner.arch == 'X64'
+      env:
+        KIND_LINUX_AMD64_SHA256: eb244cbafcc157dff60cf68693c14c9a75c4e6e6fedaf9cd71c58117cb93e3fa
+      shell: bash
+      run: |
+        set -euo pipefail
+        binary=$(mktemp)
+        trap 'rm -f "$binary"' EXIT
+        curl --fail --location --silent --show-error \
+          --retry 5 --retry-all-errors --connect-timeout 15 --max-time 90 \
+          --output "$binary" \
+          "https://github.com/kubernetes-sigs/kind/releases/download/$KIND_VERSION/kind-linux-amd64"
+        printf '%s  %s\n' "$KIND_LINUX_AMD64_SHA256" "$binary" | sha256sum -c -
+        # Seed the pinned action's tool cache after verification.
+        kind_dir="$RUNNER_TOOL_CACHE/kind/$KIND_VERSION/amd64/kind/bin"
+        mkdir -p "$kind_dir"
+        install -m 0755 "$binary" "$kind_dir/kind"
+
     - name: Create k8s Kind Cluster
       uses: helm/kind-action@ef37e7f390d99f746eb8b610417061a60e82a6cc  # v1.14.0
+      with:
+        version: ${{ env.KIND_VERSION }}
 
     - name: Checkout Git Repository
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
