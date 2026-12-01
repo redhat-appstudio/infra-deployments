@@ -237,3 +237,214 @@ spec:
         expect:
         - check:
             ($error != null): false
+
+---
+apiVersion: chainsaw.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: conformance-secret-creator-exception
+spec:
+  concurrent: false
+  namespace: konflux-managed-tests
+  steps:
+    - name: install-policy-and-tenant-namespaces
+      try:
+        - apply:
+            file: ../restrict-binding-serviceaccounts-create-validatingadmissionpolicy.yaml
+        - apply:
+            file: ../restrict-binding-serviceaccounts-create-validatingadmissionpolicybinding.yaml
+        - sleep:
+            duration: 1s
+        - assert:
+            file: chainsaw-assert-validatingadmissionpolicy.yaml
+        - apply:
+            resource:
+              apiVersion: v1
+              kind: Namespace
+              metadata:
+                name: konflux-managed-tests
+                labels:
+                  konflux-ci.dev/type: tenant
+        - apply:
+            resource:
+              apiVersion: v1
+              kind: Namespace
+              metadata:
+                name: conformance-secret-other
+                labels:
+                  konflux-ci.dev/type: tenant
+    - name: exact-binding
+      try:
+        - create:
+            resource:
+              apiVersion: rbac.authorization.k8s.io/v1
+              kind: RoleBinding
+              metadata:
+                name: conformance-verification-secret-creator
+                namespace: konflux-managed-tests
+              roleRef:
+                apiGroup: rbac.authorization.k8s.io
+                kind: Role
+                name: conformance-verification-secret-creator
+              subjects:
+                - kind: ServiceAccount
+                  name: konflux-bot-0
+                  namespace: konflux-managed-tests
+        - delete:
+            resource:
+              apiVersion: rbac.authorization.k8s.io/v1
+              kind: RoleBinding
+              metadata:
+                name: conformance-verification-secret-creator
+                namespace: konflux-managed-tests
+              roleRef:
+                apiGroup: rbac.authorization.k8s.io
+                kind: Role
+                name: conformance-verification-secret-creator
+              subjects:
+                - kind: ServiceAccount
+                  name: konflux-bot-0
+                  namespace: konflux-managed-tests
+    - name: different-binding-name
+      try:
+        - create:
+            resource:
+              apiVersion: rbac.authorization.k8s.io/v1
+              kind: RoleBinding
+              metadata:
+                name: other-binding
+                namespace: konflux-managed-tests
+              roleRef:
+                apiGroup: rbac.authorization.k8s.io
+                kind: Role
+                name: conformance-verification-secret-creator
+              subjects:
+                - kind: ServiceAccount
+                  name: konflux-bot-0
+                  namespace: konflux-managed-tests
+            expect:
+              - check:
+                  ($error != null): true
+    - name: different-namespace
+      try:
+        - create:
+            resource:
+              apiVersion: rbac.authorization.k8s.io/v1
+              kind: RoleBinding
+              metadata:
+                name: conformance-verification-secret-creator
+                namespace: conformance-secret-other
+              roleRef:
+                apiGroup: rbac.authorization.k8s.io
+                kind: Role
+                name: conformance-verification-secret-creator
+              subjects:
+                - kind: ServiceAccount
+                  name: konflux-bot-0
+                  namespace: konflux-managed-tests
+            expect:
+              - check:
+                  ($error != null): true
+    - name: different-role
+      try:
+        - create:
+            resource:
+              apiVersion: rbac.authorization.k8s.io/v1
+              kind: RoleBinding
+              metadata:
+                name: conformance-verification-secret-creator
+                namespace: konflux-managed-tests
+              roleRef:
+                apiGroup: rbac.authorization.k8s.io
+                kind: Role
+                name: other-role
+              subjects:
+                - kind: ServiceAccount
+                  name: konflux-bot-0
+                  namespace: konflux-managed-tests
+            expect:
+              - check:
+                  ($error != null): true
+    - name: different-role-kind
+      try:
+        - create:
+            resource:
+              apiVersion: rbac.authorization.k8s.io/v1
+              kind: RoleBinding
+              metadata:
+                name: conformance-verification-secret-creator
+                namespace: konflux-managed-tests
+              roleRef:
+                apiGroup: rbac.authorization.k8s.io
+                kind: ClusterRole
+                name: conformance-verification-secret-creator
+              subjects:
+                - kind: ServiceAccount
+                  name: konflux-bot-0
+                  namespace: konflux-managed-tests
+            expect:
+              - check:
+                  ($error != null): true
+    - name: different-serviceaccount
+      try:
+        - create:
+            resource:
+              apiVersion: rbac.authorization.k8s.io/v1
+              kind: RoleBinding
+              metadata:
+                name: conformance-verification-secret-creator
+                namespace: konflux-managed-tests
+              roleRef:
+                apiGroup: rbac.authorization.k8s.io
+                kind: Role
+                name: conformance-verification-secret-creator
+              subjects:
+                - kind: ServiceAccount
+                  name: konflux-bot-1
+                  namespace: konflux-managed-tests
+            expect:
+              - check:
+                  ($error != null): true
+    - name: different-subject-namespace
+      try:
+        - create:
+            resource:
+              apiVersion: rbac.authorization.k8s.io/v1
+              kind: RoleBinding
+              metadata:
+                name: conformance-verification-secret-creator
+                namespace: konflux-managed-tests
+              roleRef:
+                apiGroup: rbac.authorization.k8s.io
+                kind: Role
+                name: conformance-verification-secret-creator
+              subjects:
+                - kind: ServiceAccount
+                  name: konflux-bot-0
+                  namespace: conformance-secret-other
+            expect:
+              - check:
+                  ($error != null): true
+    - name: additional-subject
+      try:
+        - create:
+            resource:
+              apiVersion: rbac.authorization.k8s.io/v1
+              kind: RoleBinding
+              metadata:
+                name: conformance-verification-secret-creator
+                namespace: konflux-managed-tests
+              roleRef:
+                apiGroup: rbac.authorization.k8s.io
+                kind: Role
+                name: conformance-verification-secret-creator
+              subjects:
+                - kind: ServiceAccount
+                  name: konflux-bot-0
+                  namespace: konflux-managed-tests
+                - kind: ServiceAccount
+                  name: konflux-bot-1
+                  namespace: konflux-managed-tests
+            expect:
+              - check:
+                  ($error != null): true
