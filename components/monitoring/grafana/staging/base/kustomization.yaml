@@ -22,10 +22,6 @@ patches:
     target:
       name: grafana-oauth
       kind: Grafana
-  - path: grafana-operator-subscription-patch.yaml
-    target:
-      name: grafana-operator
-      kind: Subscription
   # Set resyncPeriod on ALL GrafanaDashboard resources
   # Reduces reconciliation frequency (default 10m → 30m)
   - target:
