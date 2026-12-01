@@ -38,6 +38,17 @@ spec:
       destination:
         namespace: openshift-pipelines
         server: '{{server}}'
+      ignoreDifferences:
+        # From OpenShift Pipelines 5.0.5-931 the operator moves the legacy
+        # createRbacResource/createCABundleConfigMaps params into
+        # spec.platforms.openshift.namespaceSync and removes them from
+        # spec.params, so the live TektonConfig never matches Git.
+        # Remove once the params are dropped from pipeline-service on all rings.
+        - group: operator.tekton.dev
+          kind: TektonConfig
+          name: config
+          jsonPointers:
+            - /spec/params
       syncPolicy:
         automated:
           prune: true
