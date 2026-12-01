@@ -16,7 +16,7 @@ base/
     runner/                   # Namespace, launcher and runner SAs, launcher RBAC
     target/                   # Persistent tenant namespace; no test privileges
   suites/
-    konflux-vanguard/conformance/      # Existing conformance resources, unchanged
+    konflux-vanguard/conformance/      # Conformance resources and suite-specific RBAC
 examples/team-suite/          # Buildable onboarding example; not deployed
 rings/
   ring-0/base/                # Empty: no development deployment
@@ -36,16 +36,18 @@ include their profiles so changes to `base` cannot bypass promotion into a ring.
 | --- | --- |
 | `konflux-managed-tests` | Runner namespace |
 | `konflux-conformance-tests` | Additional test namespace |
-| `konflux-managed-tests/konflux-bot-0` | Remote launcher identity, bound to `konflux-builder-bot-actions` |
+| `konflux-managed-tests/konflux-bot-0` | Remote launcher identity, bound to `konflux-builder-bot-actions` and `konflux-conformance-secret-creator-bot-actions` in the runner namespace |
 | `konflux-managed-tests/conformance-test-runner` | Test execution identity with suite-specific bindings |
 | `konflux-managed-tests/release-pipeline` | Existing release execution identity |
 
 Both namespaces have the `konflux-ci.dev/type: tenant` label. The word "managed"
 in the namespace name does not give it a different namespace type. This
-reorganization preserves all existing names, annotations, permissions and targets.
-Conformance keeps its legacy RBAC; new suites use the smaller runner profile.
+component preserves the existing conformance identities and test-execution bindings.
+Conformance additionally grants its launcher Secret creation as described below;
+new suites use the smaller runner profile.
 
-The staging ApplicationSet selects `stone-stage-p01` and `stone-stg-rh01`.
+The rendered staging ApplicationSet maps `stone-stage-p01`, `stone-stg-rh01`,
+`kflux-stg-p02`, and `kflux-hub-stg-01` to ring-1 overlays.
 Other selected staging clusters use the empty fallback. The production
 ApplicationSet is deliberately scoped to the representative Ring 2 cluster
 `stone-prod-p01`, where only the Vanguard proxy suite is selected. See the
@@ -103,7 +105,33 @@ need an explicit owner; an ExternalSecret refresh does not renew a token.
 For new suites, keep test credentials in the remote runner namespace and use
 `valueFrom.secretKeyRef` in test steps. Do not insert token values into PipelineRun
 specifications. Give each authorized Kargo Project only its suite/cluster launcher
-credentials. Existing conformance credential delivery is unchanged by this PR.
+credentials.
+
+### Conformance GitHub credential delivery
+
+The conformance launcher authenticates as `konflux-managed-tests/konflux-bot-0`.
+Its dedicated [ClusterRole](base/suites/konflux-vanguard/conformance/konflux-conformance-secret-creator-bot-actions-cr.yaml)
+grants only `create` on Secrets. The [RoleBinding](base/suites/konflux-vanguard/conformance/conformance-verification-secret-creator-rb.yaml)
+limits that grant to `konflux-managed-tests`; it grants no Secret `get`, `list`,
+`update`, `patch`, or `delete` permissions. The ClusterRole name follows the
+existing `konflux-*-bot-actions` admission convention. No changes to the shared
+bot roles or admission policies are needed.
+
+With the [companion launcher change](https://github.com/redhat-appstudio/infra-common-deployments/pull/1277),
+the launcher creates a PipelineRun, then a `<run-id>-github` Secret containing
+`github-token`, with an owner reference to that PipelineRun. The test step runs
+as `conformance-test-runner` and receives `GITHUB_TOKEN` through `secretKeyRef`.
+It does not need additional Secret API permissions to consume this reference.
+The token is not embedded in PipelineRun or TaskRun specifications, but remains
+available to the test process and must not be logged.
+
+Deleting the PipelineRun garbage-collects its credential Secret. If Secret
+creation fails, the launcher deletes the run and fails verification. This
+component provisions the RBAC; the companion launcher creates the actual Secrets.
+Sync the ring-1 RBAC and confirm the binding is admitted before deploying the
+launcher change. Live staging admission verification is still required; local
+render and CEL checks do not replace it. Existing runs with inline tokens are
+not rewritten.
 
 Namespaces use `Delete=false,Prune=false` because tests reuse them. Run cleanup
 must remove only run-owned resources and preserve infrastructure and fixtures.
