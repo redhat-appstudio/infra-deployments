@@ -1,6 +1,6 @@
 config:
   exporters:
-    otlphttp/splunk:
+    otlp_http/splunk:
       traces_endpoint: "https://ingest.us1.signalfx.com/v2/trace/otlp"
       headers:
         "X-SF-Token": "${env:SIGNALFX_API_TOKEN}"
@@ -9,7 +9,7 @@ config:
       realm: "us1"
       api_url: "https://api.us1.signalfx.com"
       access_token: ${env:SIGNALFX_API_TOKEN}
-    otlp/tempo:
+    otlp_grpc/tempo:
       endpoint: "tempo-gateway.konflux-tempo.svc.cluster.local:4317"
       tls:
         insecure: true
@@ -59,7 +59,7 @@ config:
               (resource.attributes["service.name"] == nil or
               IsMatch(resource.attributes["service.name"], "^unknown_service"))
   connectors:
-    spanmetrics/mttb:
+    span_metrics/mttb:
       metrics_expiration: 1h
       series_expiration: 1h
       histogram:
@@ -93,9 +93,9 @@ config:
       traces:
         exporters:
           - debug
-          - otlphttp/splunk
+          - otlp_http/splunk
           - signalfx
-          - otlp/tempo
+          - otlp_grpc/tempo
         processors:
           - memory_limiter
           - attributes/collector-info
@@ -112,11 +112,11 @@ config:
           - transform/mttb-service-name
           - batch
         exporters:
-          - spanmetrics/mttb
+          - span_metrics/mttb
       metrics:
         receivers:
         - otlp
-        - spanmetrics/mttb
+        - span_metrics/mttb
         processors:
         - memory_limiter
         - batch
@@ -173,7 +173,7 @@ extraEnvs:
         name: "signalfx-api-key"
         key: konflux-tracing-stage
 image:
-  repository: quay.io/konflux-ci/opentelemetry-collector-k8s
+  # repository comes from the ApplicationSet helm parameters, which override this file
   pullPolicy: Always
   # Overrides the image tag whose default is the chart appVersion.
   tag: "0.156.0"
