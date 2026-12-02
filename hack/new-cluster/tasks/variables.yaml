@@ -61,17 +61,3 @@
       konflux-operator has no rings/{{ ring }}/base. Add the ring to
       operator_rings_by_env in playbook.yaml only after that base exists.
   when: not konflux_operator_ring_base.stat.exists
-- name: Determine the latest github commits
-  tags: [always]
-  include_tasks: tasks/github/find-latest-commits.yaml
-  loop: "{{ github_commit_vars }}"
-  vars:
-    slug: "{{ item.slug }}"
-    varname: "{{ item.varname }}"
-- name: Determine latest task-runner semver tag and digest from quay.io
-  tags: [always]
-  include_tasks: tasks/quay/find-latest-semver-tag.yaml
-  vars:
-    repo: konflux-ci/task-runner
-    varname_tag: task_runner_tag
-    varname_digest: task_runner_digest
