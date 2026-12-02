@@ -4,13 +4,13 @@ kind: Kustomization
 namespace: notification-controller
 
 resources:
-- https://github.com/konflux-ci/notification-service/config/default?ref=e10ea0e75259a450b375d33db062658f733ff79c
+- https://github.com/konflux-ci/notification-service/config/default?ref=0e360423984062267405de80a2880b6747e2c2d0
 - aws-sns-es.yaml
 
 images:
   - name: quay.io/konflux-ci/notification-service
     newName: quay.io/konflux-ci/notification-service
-    newTag: e10ea0e75259a450b375d33db062658f733ff79c
+    newTag: 0e360423984062267405de80a2880b6747e2c2d0
 
 patches:
   - path: patches/topic_region_add-patch.yaml
