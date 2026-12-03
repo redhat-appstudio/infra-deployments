@@ -6,18 +6,11 @@ resources:
 - plnsvc-ci-secret.yaml
 - plnsvc-codecov-secret.yaml
 - redhat-appstudio-tekton-catalog-build-definitions-pull-secret.yaml
-- cleanup-cronjob.yaml
 
 patches:
   - path: quay-push-secret-konflux-ci.yaml
     target:
       name: quay-push-secret-konflux-ci
-      kind: ExternalSecret
-      group: external-secrets.io
-      version: v1
-  - path: infra-deployments-pr-creator.yaml
-    target:
-      name: infra-deployments-pr-creator
       kind: ExternalSecret
       group: external-secrets.io
       version: v1

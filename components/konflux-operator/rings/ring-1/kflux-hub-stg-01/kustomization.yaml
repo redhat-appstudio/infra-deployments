@@ -5,6 +5,13 @@ resources:
   - ../base
 
 patches:
+  - patch: |-
+      apiVersion: konflux.konflux-ci.dev/v1alpha1
+      kind: Konflux
+      metadata:
+        name: konflux
+      spec:
+        installationType: standard
   - path: build/external-secret-path-patch.yaml
     target:
       name: pipelines-as-code-secret

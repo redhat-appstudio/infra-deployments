@@ -3,6 +3,8 @@ kind: CronJob
 metadata:
   name: kanary-simple-trigger-rpm
 spec:
+  # Enable scheduling after manual validation of the persistent resources.
+  suspend: true
   schedule: "5,35 * * * *"
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 3
@@ -51,10 +53,10 @@ spec:
                       --param tested-cluster=stone-stage-p01 \
                       --param test-type=rpm \
                       --param member-cluster=https://api.stone-stage-p01.hpmt.p1.openshiftapps.com:6443 \
-                      --param tenant-namespace=konflux-perfscale-3-tenant \
-                      --param application-name=myapp \
-                      --param component-name=mycomp \
-                      --param integration-test-scenario=myits \
+                      --param tenant-namespace=konflux-perfscale-4-tenant \
+                      --param application-name=run-simple-rpm \
+                      --param component-name=run-simple-rpm \
+                      --param integration-test-scenario=run-simple-rpm \
                       --param gitlab-api-url=https://gitlab.cee.redhat.com/api/v4 \
                       --param s3-bucket=konflux-perfscale-artifacts \
                       --prefix-name "$PREFIX" \

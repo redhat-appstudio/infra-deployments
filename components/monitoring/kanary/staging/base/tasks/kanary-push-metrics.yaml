@@ -13,6 +13,10 @@ spec:
     - name: test-type
       type: string
       default: container-single-arch
+    - name: mode
+      type: string
+      default: e2e
+      description: "Kanary mode: simple or e2e"
     - name: test-outcome
       type: string
       default: unknown
@@ -39,6 +43,8 @@ spec:
           value: $(params.tested-cluster)
         - name: TEST_TYPE
           value: $(params.test-type)
+        - name: KANARY_MODE
+          value: $(params.mode)
         - name: TEST_OUTCOME
           value: $(params.test-outcome)
         - name: FAILURE_CAUSE
@@ -61,6 +67,7 @@ spec:
         endpoint = os.environ["OTEL_ENDPOINT"] + "/v1/metrics"
         tested_cluster = os.environ["TESTED_CLUSTER"]
         test_type = os.environ["TEST_TYPE"]
+        mode = os.environ["KANARY_MODE"]
         test_outcome = os.environ["TEST_OUTCOME"]
         failure_cause_raw = os.environ["FAILURE_CAUSE"].strip()
         failure_phase = os.environ["FAILURE_PHASE"].strip()
@@ -89,11 +96,11 @@ spec:
 
         meter = metrics.get_meter("kanary")
 
-        labels_up = {"tested_cluster": tested_cluster, "type": test_type}
+        labels = {"tested_cluster": tested_cluster, "type": test_type, "mode": mode}
 
         kanary_up = meter.create_gauge(
             "kanary_up",
-            description="Kanary signal: 1 if the e2e test passed, 0 if it failed",
+            description="Kanary signal: 1 if the test passed, 0 if it failed",
         )
         kanary_error = meter.create_gauge(
             "kanary_error",
@@ -106,23 +113,23 @@ spec:
 
         if test_outcome == "passed":
             print("Test outcome: passed")
-            kanary_up.set(1, labels_up)
+            kanary_up.set(1, labels)
             # kanary_error is not emitted on success — kanary_up=1 is sufficient
         elif test_outcome == "failed":
             phase = failure_phase or "loadtest-pre-measurement"
             print(f"Test outcome: failed, reason={reason}, phase={phase}")
-            kanary_up.set(0, labels_up)
-            kanary_error.set(1, {"tested_cluster": tested_cluster, "type": test_type, "reason": reason, "phase": phase})
+            kanary_up.set(0, labels)
+            kanary_error.set(1, {**labels, "reason": reason, "phase": phase})
         else:
             print(f"Test outcome: {test_outcome}, reporting kanary-pipeline-error")
-            kanary_up.set(1, labels_up)
-            kanary_error.set(1, {"tested_cluster": tested_cluster, "type": test_type, "reason": "kanary-pipeline-error", "phase": "kanary-pipeline"})
+            kanary_up.set(1, labels)
+            kanary_error.set(1, {**labels, "reason": "kanary-pipeline-error", "phase": "kanary-pipeline"})
 
         if s3_upload_failed:
             print("S3 upload failed, reporting kanary-pipeline-error for upload-results-to-s3")
-            kanary_error.set(1, {"tested_cluster": tested_cluster, "type": test_type, "reason": "kanary-pipeline-error", "phase": "upload-results-to-s3"})
+            kanary_error.set(1, {**labels, "reason": "kanary-pipeline-error", "phase": "upload-results-to-s3"})
 
-        kanary_timestamp.set(time.time(), {"tested_cluster": tested_cluster, "type": test_type})
+        kanary_timestamp.set(time.time(), labels)
 
         provider.force_flush()
         provider.shutdown()

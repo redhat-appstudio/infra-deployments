@@ -1,8 +1,9 @@
 # RBAC for Kargo conformance verification.
 #
 # konflux-bot-0:
-#   Only needs builder-bot-actions to create PipelineRuns on the target
-#   cluster. The actual conformance tests run inside the PipelineRun as
+#   Uses builder-bot-actions to create PipelineRuns and the separate
+#   secret-creator ClusterRole to create per-run GitHub credential Secrets.
+#   The actual conformance tests run inside the PipelineRun as
 #   the conformance-test-runner SA (see conformance-test-runner-rbac.yaml).
 #
 # konflux-devprod-admins:
