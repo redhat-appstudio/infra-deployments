@@ -4,7 +4,7 @@ metadata:
   name: caching-helm
 name: caching-helm
 repo: oci://quay.io/konflux-ci/caching
-version: 0.1.2155+05d5c58
+version: 0.1.2158+d791e3e
 valuesInline:
   squid:
     enabled: false
@@ -39,6 +39,11 @@ valuesInline:
     cache:
       allowList:
         - ^/repository/
+      # Opt-in redirect host allow-list. Breakglass: set to [].
+      # https://help.sonatype.com/en/predictable-s3-bucket-urls.html
+      redirectAllowHosts:
+        - sonatype-repo-use1-p-red-hat-primary.s3.amazonaws.com
+        - sonatype-repo-usw2-p-red-hat-dr.s3.amazonaws.com
       size: 102400
       ttl: 30d
     resources:
