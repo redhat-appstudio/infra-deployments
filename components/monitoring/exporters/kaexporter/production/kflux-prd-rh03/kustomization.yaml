@@ -12,3 +12,8 @@ configMapGenerator:
     behavior: merge
     literals:
       - ka-host=https://kubearchive-api-server-product-kubearchive.apps.kflux-prd-rh03.nnv1.p1.openshiftapps.com
+  - name: kaexporter-config
+    namespace: konflux-o11y-exporters
+    behavior: merge
+    files:
+      - kaexporter-config.yaml=configs/kaexporter-config.yaml
