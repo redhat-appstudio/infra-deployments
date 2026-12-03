@@ -1,0 +1,12 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: cert-manager
+
+# Standalone overlay. Add an Argo CD Application only after the pilot identity is approved.
+resources:
+- job.yaml
+
+configMapGenerator:
+- name: trust-manager-tracking-cleanup
+  files:
+  - cleanup.sh
