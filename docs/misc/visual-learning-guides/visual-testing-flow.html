@@ -459,17 +459,14 @@ git checkout ${PULL_PULL_SHA}  # Your PR's commit</div>
                 <div class="step-item">
                     <div class="step-title">2.3 Wait for ArgoCD Sync</div>
                     <div class="step-description">
-                        ArgoCD automatically syncs all applications, deploying 35 Konflux components (development overlay). Waits for all deployments to reach "Healthy" status.
+                        ArgoCD automatically syncs all applications from the rd-dev overlay. That overlay imports the development applications and adds its own. Waits for all deployments to reach "Healthy" status.
                     </div>
-                    <div class="step-code"># 35 Components deployed in development overlay:
-# - build-service, release-service, integration-service
-# - multi-platform-controller, enterprise-contract
+                    <div class="step-code"># Components deployed from the rd-dev overlay:
+# - konflux-operator (build, integration, release, UI, and the other Konflux CR services)
+# - multi-platform-controller
 # - pipeline-service (Tekton)
-# - konflux-ui
+# - mintmaker
 # - All monitoring and infrastructure components
-#
-# ⚠️ PROBLEM: Only 2 of 35 components use sync waves!
-# This causes race conditions and unpredictable deployment order.
 #
 # Wait command:
 ./hack/wait-for-all.sh  # Polls until all healthy</div>
@@ -481,12 +478,12 @@ git checkout ${PULL_PULL_SHA}  # Your PR's commit</div>
                         <strong>Key Points:</strong>
                     </div>
                     <ul style="margin-left: 20px; color: #2c5282;">
-                        <li><strong>35+ components deployed:</strong> All Konflux services in development overlay</li>
+                        <li><strong>rd-dev overlay:</strong> Imports the development applications and adds the rd-dev applications</li>
                         <li><strong>ArgoCD sync waves:</strong> Control deployment ordering where needed</li>
                         <li><strong>Deployment time:</strong> 20-25 minutes typical</li>
                     </ul>
-                    <div class="step-code">$ ls argo-cd-apps/overlays/development/*.yaml | wc -l
-35  # Components deployed in development overlay</div>
+                    <div class="step-code"># Preview overlay
+argo-cd-apps/overlays/rd-dev/kustomization.yaml</div>
                 </div>
             </div>
         </div>

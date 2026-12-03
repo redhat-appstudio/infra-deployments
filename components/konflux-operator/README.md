@@ -116,6 +116,12 @@ toggles the boolean flag; the credentials themselves are consumed from the env
 file by other parts of the preview flow. This edit is local to the preview run
 and is not committed.
 
+## Banners
+
+Cluster banners are `spec.info.spec.banner.items` on the `Konflux` CR. Each item needs `summary` (Markdown) and `type` (`info`, `warning`, or `danger`).
+
+Values shared by every cluster in a ring go on the ring CR, `rings/ring-N/base/cr/konflux-info/konflux-info.yaml`. Values that differ per cluster go in that cluster's overlay, `rings/ring-N/<cluster>/konflux-info/info-patch.yaml`. When the overlay sets `banner.items`, that list replaces the ring list.
+
 ## Konflux CR ownership
 
 - **`rings/ring-N/base/invariant/konflux.yaml`** — minimal `Konflux` object.
