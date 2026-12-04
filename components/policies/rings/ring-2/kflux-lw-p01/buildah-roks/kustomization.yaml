@@ -5,3 +5,7 @@ resources:
 - buildah-roks-scc.yaml
 - buildah-roks-scc-clusterrole.yaml
 - buildah-roks-scc-clusterrolebinding.yaml
+# Grants the ROKS SCC to the per-component build service accounts instead of the Tekton
+# controller. Step 1 of the rollout; the clusterrolebinding above is removed in a follow-up
+# once builds are confirmed to keep using the SCC through their own service account.
+- build-pipeline-roks-scc-gp.yaml

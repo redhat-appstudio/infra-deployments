@@ -1,0 +1,65 @@
+apiVersion: policies.kyverno.io/v1
+kind: GeneratingPolicy
+metadata:
+  name: build-pipeline-roks-scc
+  annotations:
+    policies.kyverno.io/title: "Allow build pipeline service accounts to use the ROKS buildah SCC"
+    policies.kyverno.io/category: "Build"
+    policies.kyverno.io/description: >-
+      On ROKS the buildah tasks need CAP_SYS_CHROOT and the Localhost unshare.json seccomp
+      profile (see buildah-roks-seccomp-and-caps), which only appstudio-pipelines-scc-roks
+      allows. That SCC must be usable by the per-component build service account
+      (build-pipeline-<component>) and NOT by the Tekton controller: SCC admission considers the
+      pod creator, so granting it to the controller makes every Tekton pod on the cluster use a
+      RunAsAny SCC, and any task that sets runAsNonRoot fails with
+      CreateContainerConfigError (no numeric UID to verify).
+      build-service already binds appstudio-pipelines-runner to each build service account
+      (konflux-pipelines-runner-bindings); this policy mirrors that for the ROKS SCC without
+      requiring an operator or build-service change.
+    # Migrated from kyverno.io/v1 ClusterPolicy: that API is deprecated in favour of the CEL
+    # based policies.kyverno.io types (GeneratingPolicy/ValidatingPolicy/MutatingPolicy).
+spec:
+  evaluation:
+    synchronize:
+      enabled: true
+    generateExisting:
+      enabled: true
+  matchConstraints:
+    resourceRules:
+      - apiGroups:
+          - ""
+        apiVersions:
+          - v1
+        operations:
+          - CREATE
+          - UPDATE
+        resources:
+          - serviceaccounts
+    namespaceSelector:
+      matchLabels:
+        konflux-ci.dev/type: tenant
+  matchConditions:
+    - name: build-pipeline-service-account
+      expression: object.metadata.name.startsWith('build-pipeline-')
+  variables:
+    - name: serviceAccountName
+      expression: object.metadata.name
+    - name: serviceAccountNamespace
+      expression: object.metadata.namespace
+  generate:
+    - template:
+        interpolate: cel
+        value: |
+          apiVersion: rbac.authorization.k8s.io/v1
+          kind: RoleBinding
+          metadata:
+            name: (( 'build-pipeline-roks-scc-' + variables.serviceAccountName ))
+            namespace: (( variables.serviceAccountNamespace ))
+          roleRef:
+            apiGroup: rbac.authorization.k8s.io
+            kind: ClusterRole
+            name: appstudio-pipelines-scc-roks-use
+          subjects:
+            - kind: ServiceAccount
+              name: (( variables.serviceAccountName ))
+              namespace: (( variables.serviceAccountNamespace ))
