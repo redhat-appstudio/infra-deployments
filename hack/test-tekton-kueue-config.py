@@ -2245,6 +2245,216 @@ TEST_COMBINATIONS: Dict[str, TestCombination] = {
     },
 }
 
+
+def _cve_pipelinerun(description, priority, event_label, annotations=None, extra_labels=None):
+    """Build a PipelineRun whose only scheduling signal is the CVE priority branch."""
+    labels = {event_label[0]: event_label[1]}
+    if extra_labels:
+        labels.update(extra_labels)
+    metadata = {
+        "name": "cve-priority",
+        "namespace": "default",
+        "labels": labels,
+    }
+    if annotations:
+        metadata["annotations"] = annotations
+    return {
+        "name": description,
+        "pipelinerun": {
+            "apiVersion": "tekton.dev/v1",
+            "kind": "PipelineRun",
+            "metadata": metadata,
+            "spec": {
+                "pipelineRef": {"name": "build-pipeline"},
+                "workspaces": [{"name": "shared-workspace", "emptyDir": {}}],
+            },
+        },
+        "expected": {
+            "annotations": {
+                "kueue.konflux-ci.dev/requests-konflux-ci-dev-token": "1",
+            },
+            "labels": {
+                "kueue.x-k8s.io/queue-name": "pipelines-queue",
+                "kueue.x-k8s.io/priority-class": priority,
+            },
+        },
+    }
+
+
+_PAC_EVENT = "pipelinesascode.tekton.dev/event-type"
+_PAC_TEST_EVENT = "pac.test.appstudio.openshift.io/event-type"
+_SHA_TITLE = "pipelinesascode.tekton.dev/sha-title"
+_GIT_TITLE = "kueue.konflux-ci.dev/git-title"
+
+# Smoke cases run against every config. Dev-only cases cover the provider-specific
+# title shapes; the CVE predicate text is the same in every config file.
+PIPELINERUN_DEFINITIONS.update({
+    "cve_push_sha_title": _cve_pipelinerun(
+        "push sha-title contains a CVE id, including a trailing newline",
+        "konflux-post-merge-cve-build",
+        (_PAC_EVENT, "push"),
+        {_SHA_TITLE: "fix CVE-2024-12345\n"},
+    ),
+    "cve_push_security_fix": _cve_pipelinerun(
+        "push subject says security fix and has no CVE id",
+        "konflux-post-merge-build",
+        (_PAC_EVENT, "push"),
+        {_SHA_TITLE: "security fix"},
+    ),
+    "cve_pr_git_title": _cve_pipelinerun(
+        "pull request git-title contains a CVE id and sha-title does not",
+        "konflux-pre-merge-cve-build",
+        (_PAC_EVENT, "pull_request"),
+        {
+            _SHA_TITLE: "fix openssl build",
+            _GIT_TITLE: "fix: CVE-2024-12345 openssl",
+        },
+    ),
+    "cve_test_push_sha_title": _cve_pipelinerun(
+        "integration test push whose sha-title contains a CVE id stays a test",
+        "konflux-post-merge-test",
+        (_PAC_TEST_EVENT, "push"),
+        {_SHA_TITLE: "fix CVE-2024-12345\n"},
+    ),
+    "cve_push_github_merge_body": _cve_pipelinerun(
+        "GitHub merge commit carries the CVE id in the message body",
+        "konflux-post-merge-cve-build",
+        (_PAC_EVENT, "push"),
+        {_SHA_TITLE: "Merge pull request #4821 from org/branch\n\nCVE-2024-12345\n"},
+        {"pipelinesascode.tekton.dev/pull-request": "4821"},
+    ),
+    "cve_push_gitlab_git_title": _cve_pipelinerun(
+        "GitLab merge sha-title has no CVE id; git-title body does",
+        "konflux-post-merge-cve-build",
+        (_PAC_EVENT, "push"),
+        {
+            _SHA_TITLE: "Merge branch 'cve-fix' into 'main'",
+            _GIT_TITLE: "Merge branch 'cve-fix' into 'main'\n\nCVE-2024-12345 openssl",
+        },
+    ),
+    "cve_push_gitlab_sha_only": _cve_pipelinerun(
+        "GitLab merge sha-title without git-title stays a normal post-merge build",
+        "konflux-post-merge-build",
+        (_PAC_EVENT, "push"),
+        {_SHA_TITLE: "Merge branch 'cve-fix' into 'main'"},
+    ),
+    "cve_push_gitlab_git_title_true": _cve_pipelinerun(
+        "git-title set to true without a CVE id stays a normal post-merge build",
+        "konflux-post-merge-build",
+        (_PAC_EVENT, "push"),
+        {
+            _SHA_TITLE: "Merge branch 'cve-fix' into 'main'",
+            _GIT_TITLE: "true",
+        },
+    ),
+    "cve_pr_sha_title": _cve_pipelinerun(
+        "pull request sha-title contains a CVE id",
+        "konflux-pre-merge-cve-build",
+        (_PAC_EVENT, "pull_request"),
+        {_SHA_TITLE: "fix CVE-2024-12345\n"},
+    ),
+    "cve_push_bump_openssl": _cve_pipelinerun(
+        "dependency bump git-title without a CVE id stays a normal post-merge build",
+        "konflux-post-merge-build",
+        (_PAC_EVENT, "push"),
+        {_GIT_TITLE: "bump openssl to 3.2.1"},
+    ),
+    "cve_push_no_title": _cve_pipelinerun(
+        "push with neither title annotation stays a normal post-merge build",
+        "konflux-post-merge-build",
+        (_PAC_EVENT, "push"),
+    ),
+    "cve_push_lowercase": _cve_pipelinerun(
+        "lowercase cve id in sha-title still matches",
+        "konflux-post-merge-cve-build",
+        (_PAC_EVENT, "push"),
+        {_SHA_TITLE: "fix cve-2024-12345\n"},
+    ),
+    "cve_merge_request_sha_title": _cve_pipelinerun(
+        "GitLab merge request sha-title contains a CVE id",
+        "konflux-pre-merge-cve-build",
+        (_PAC_EVENT, "Merge_Request"),
+        {_SHA_TITLE: "fix CVE-2024-12345\n"},
+    ),
+    "cve_retest_comment_sha_title": _cve_pipelinerun(
+        "retest comment whose sha-title contains a CVE id stays in the pre-merge phase",
+        "konflux-pre-merge-cve-build",
+        (_PAC_EVENT, "retest-comment"),
+        {_SHA_TITLE: "fix CVE-2024-12345\n"},
+    ),
+    "cve_nudge_sha_title": _cve_pipelinerun(
+        "image nudge stays on the nudge class when sha-title contains a CVE id",
+        "konflux-nudge",
+        (_PAC_EVENT, "push"),
+        {_SHA_TITLE: "fix CVE-2024-12345\n"},
+        {"build.appstudio.redhat.com/type": "nudge"},
+    ),
+})
+
+CONFIG_COMBINATIONS.update({
+    "staging-kflux-stg-p02": {
+        "name": "Staging kflux-stg-p02 config",
+        "config_file": "components/kueue/rings/ring-1/kflux-stg-p02/config.yaml",
+        "kustomization_file": "components/kueue/rings/ring-1/base/tekton-kueue/kustomization.yaml",
+    },
+    "staging-kflux-hub-stg-01": {
+        "name": "Staging kflux-hub-stg-01 config",
+        "config_file": "components/kueue/rings/ring-1/kflux-hub-stg-01/config.yaml",
+        "kustomization_file": "components/kueue/rings/ring-1/base/tekton-kueue/kustomization.yaml",
+    },
+    "new-cluster-template": {
+        "name": "New cluster template config",
+        "config_file": "hack/new-cluster/templates/kueue/config.yaml",
+        "kustomization_file": "components/kueue/rings/ring-0/base/tekton-kueue/kustomization.yaml",
+    },
+})
+
+# Every live config must select the CVE class. Provider-specific title shapes are
+# checked on the development config; that predicate is copied into the other files.
+_CVE_SMOKE = (
+    "cve_push_sha_title",
+    "cve_push_security_fix",
+    "cve_pr_git_title",
+    "cve_test_push_sha_title",
+)
+_CVE_DEV_ONLY = (
+    "cve_push_github_merge_body",
+    "cve_push_gitlab_git_title",
+    "cve_push_gitlab_sha_only",
+    "cve_push_gitlab_git_title_true",
+    "cve_pr_sha_title",
+    "cve_push_bump_openssl",
+    "cve_push_no_title",
+    "cve_push_lowercase",
+    "cve_merge_request_sha_title",
+    "cve_retest_comment_sha_title",
+    "cve_nudge_sha_title",
+)
+for _config_key in CONFIG_COMBINATIONS:
+    for _case in _CVE_SMOKE:
+        TEST_COMBINATIONS[f"{_case}__{_config_key}"] = {
+            "pipelinerun_key": _case,
+            "config_key": _config_key,
+        }
+for _case in _CVE_DEV_ONLY:
+    TEST_COMBINATIONS[f"{_case}__development"] = {
+        "pipelinerun_key": _case,
+        "config_key": "development",
+    }
+# Retest comments are not a pre-merge event on the OCP production config.
+# Merge requests are. Cover that shorter event list explicitly.
+for _case in (
+    "cve_merge_request_sha_title",
+    "cve_push_github_merge_body",
+    "cve_push_gitlab_git_title",
+    "cve_push_gitlab_sha_only",
+    "cve_push_gitlab_git_title_true",
+):
+    TEST_COMBINATIONS[f"{_case}__production-kflux-ocp-p01"] = {
+        "pipelinerun_key": _case,
+        "config_key": "production-kflux-ocp-p01",
+    }
+
 class TektonKueueMutationTest(unittest.TestCase):
     """Test suite for tekton-kueue CEL expression mutations."""
 
