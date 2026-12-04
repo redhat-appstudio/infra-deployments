@@ -4,3 +4,9 @@ kind: Kustomization
 resources:
   - base-snapshot
   - pipelines-as-code-es.yaml
+
+patches:
+  - path: patches/tekton-traces.yaml
+    target:
+      kind: TektonConfig
+      name: config
