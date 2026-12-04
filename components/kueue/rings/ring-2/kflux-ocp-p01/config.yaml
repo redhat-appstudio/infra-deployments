@@ -152,6 +152,39 @@ cel:
         plrNamespace != 'mintmaker' ?
         priority('konflux-mintmaker-triggered') :
 
+        (
+          has(pipelineRun.metadata.annotations) &&
+          (
+            (
+              'pipelinesascode.tekton.dev/sha-title' in pipelineRun.metadata.annotations &&
+              pipelineRun.metadata.annotations['pipelinesascode.tekton.dev/sha-title']
+                .matches('(?is).*CVE-\\d{4}-\\d+.*')
+            ) ||
+            (
+              'kueue.konflux-ci.dev/git-title' in pipelineRun.metadata.annotations &&
+              pipelineRun.metadata.annotations['kueue.konflux-ci.dev/git-title']
+                .matches('(?is).*CVE-\\d{4}-\\d+.*')
+            )
+          )
+        ) && pacEventType == 'push' ? priority('konflux-post-merge-cve-build') :
+        (
+          has(pipelineRun.metadata.annotations) &&
+          (
+            (
+              'pipelinesascode.tekton.dev/sha-title' in pipelineRun.metadata.annotations &&
+              pipelineRun.metadata.annotations['pipelinesascode.tekton.dev/sha-title']
+                .matches('(?is).*CVE-\\d{4}-\\d+.*')
+            ) ||
+            (
+              'kueue.konflux-ci.dev/git-title' in pipelineRun.metadata.annotations &&
+              pipelineRun.metadata.annotations['kueue.konflux-ci.dev/git-title']
+                .matches('(?is).*CVE-\\d{4}-\\d+.*')
+            )
+          )
+        ) && (
+          pacEventType == 'pull_request'
+            || pacEventType == "Merge_Request"
+          ) ? priority('konflux-pre-merge-cve-build') :
         pacEventType == 'push' ? priority('konflux-post-merge-build') :
         pacEventType == 'pull_request'
           || pacEventType == "Merge_Request"
