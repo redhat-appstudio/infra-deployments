@@ -127,7 +127,7 @@ Organize into subdirectories if **any** of these is true:
 
 **Apply this check to EVERY directory where you create files** - both base/ AND each cluster overlay.
 
-If yes to any, create subdirs like `loki/`, `grafana/`, `vector/`, `monitoring/`, `rbac/` with their own `kustomization.yaml`. Move related files into subdirs, update parent kustomization to reference subdirs instead of individual files. When extending existing subdirs from base/ or previous ring, use same folder names (e.g., `base/konflux-rbac/` → `rings/ring-1/base/konflux-rbac/`).
+If yes to any, create subdirs like `loki/`, `grafana/`, `vector/`, `monitoring/`, `rbac/` with their own `kustomization.yaml`. Move related files into subdirs, update parent kustomization to reference subdirs instead of individual files. When extending existing subdirs from base/ or previous ring, use same folder names (e.g., `base/rbac/` → `rings/ring-1/base/rbac/`).
 
 If none are true, flat structure is fine.
 

@@ -11,20 +11,22 @@ metadata:
   namespace: appstudio-grafana
 spec:
   channel: v5
-  # Workaround for the bug in the operator: https://github.com/grafana/grafana-operator/issues/2552
-  installPlanApproval: Manual
-  startingCSV: grafana-operator.v5.21.2
+  installPlanApproval: Automatic
   name: grafana-operator
   source: community-operators
   sourceNamespace: openshift-marketplace
   config:
+    env:
+      # The staging operator runs a single replica.
+      - name: ENABLE_LEADER_ELECTION
+        value: "false"
     resources:
       limits:
-        cpu: "400m"
+        cpu: "800m"
         memory: "1Gi"
       requests:
-        cpu: "200m"
-        memory: "500Mi"
+        cpu: "400m"
+        memory: "512Mi"
 ---
 apiVersion: operators.coreos.com/v1
 kind: OperatorGroup

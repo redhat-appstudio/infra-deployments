@@ -76,10 +76,10 @@ the invariant from the ring you trust, and copy or adapt `cr/` patches and `rele
 
 ## Preview script and `Konflux` readiness
 
-`hack/preview.sh` supports **`--operator-overlay`** (OpenShift preview using the
-`development-operator` Argo overlay). **By default it does not wait** for the cluster
-`Konflux` object `konflux` to become ready, so preview can finish after Argo CD sync
-while the operator and instance are still converging.
+`hack/preview.sh` always uses the **rd-dev** (operator) Argo overlay.
+**By default preview does not wait** for the cluster `Konflux`
+object `konflux` to become ready, so preview can finish after Argo CD sync while
+the operator and instance are still converging.
 
 To **gate** preview on a healthy instance (same checks as
 `konflux-ci/scripts/deploy-local.sh`), set **`PREVIEW_WAIT_KONFLUX_CR_READY=true`**
@@ -107,7 +107,7 @@ The CI overlay for operator-based E2E tests lives in
 [`ci/openshift-overlay-e2e/`](ci/openshift-overlay-e2e/README.md). See its README
 for how the overlay is wired into Prow presubmit jobs and what it validates.
 
-`hack/preview.sh --operator-overlay` patches
+`hack/preview.sh` patches
 `rings/ring-0/base/cr/image-controller/image-controller.yaml` to enable or
 disable image-controller (`.spec.imageController.enabled`) based on whether
 `IMAGE_CONTROLLER_QUAY_ORG` and `IMAGE_CONTROLLER_QUAY_TOKEN` are set in
@@ -115,6 +115,12 @@ disable image-controller (`.spec.imageController.enabled`) based on whether
 toggles the boolean flag; the credentials themselves are consumed from the env
 file by other parts of the preview flow. This edit is local to the preview run
 and is not committed.
+
+## Banners
+
+Cluster banners are `spec.info.spec.banner.items` on the `Konflux` CR. Each item needs `summary` (Markdown) and `type` (`info`, `warning`, or `danger`).
+
+Values shared by every cluster in a ring go on the ring CR, `rings/ring-N/base/cr/konflux-info/konflux-info.yaml`. Values that differ per cluster go in that cluster's overlay, `rings/ring-N/<cluster>/konflux-info/info-patch.yaml`. When the overlay sets `banner.items`, that list replaces the ring list.
 
 ## Konflux CR ownership
 

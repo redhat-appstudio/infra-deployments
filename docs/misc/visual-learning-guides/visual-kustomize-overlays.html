@@ -347,8 +347,8 @@
                 that patch/modify the base for each specific environment.
             </p>
             <p style="font-size: 1.15em; line-height: 1.7; margin-top: 15px;">
-                <strong>In Konflux:</strong> Every component uses this pattern. The base defines what the service IS. 
-                The overlays define HOW it runs in each environment (different replicas, resources, images, configs).
+                <strong>In HAS:</strong> <code>components/has/base</code> holds the shared resources and the image pin.
+                <code>development</code> and <code>staging/base</code> import that base. <code>production/base</code> repeats the pin.
             </p>
         </div>
         
@@ -368,9 +368,9 @@
             
             <div class="code-block">
 <span class="code-comment"># Without overlays, you'd have files like:</span>
-components/build-service-dev.yaml       <span class="code-comment"># 500 lines</span>
-components/build-service-staging.yaml   <span class="code-comment"># 500 lines (95% identical!)</span>
-components/build-service-prod.yaml      <span class="code-comment"># 500 lines (95% identical!)</span>
+components/has-dev.yaml       <span class="code-comment"># 500 lines</span>
+components/has-staging.yaml   <span class="code-comment"># 500 lines (95% identical!)</span>
+components/has-prod.yaml      <span class="code-comment"># 500 lines (95% identical!)</span>
 
 <span class="code-comment"># And this for EVERY component... 😱</span>
             </div>
@@ -426,13 +426,13 @@ components/build-service-prod.yaml      <span class="code-comment"># 500 lines (
             <h2 class="section-title">📁 Real infra-deployments Structure</h2>
             
             <p style="font-size: 1.1em; color: #4a5568; margin-bottom: 20px;">
-                Here's the actual structure used for EVERY component in infra-deployments:
+                Here's the structure of <code>components/has/</code>:
             </p>
             
             <!-- Visual Structure Diagram -->
             <div style="background: #f8f9fa; border: 2px solid #667eea; border-radius: 10px; padding: 30px; margin: 20px 0;">
                 <div style="font-size: 1.3em; font-weight: bold; color: #ed8936; margin-bottom: 20px;">
-                    📁 components/build-service/
+                    📁 components/has/
                 </div>
                 
                 <!-- Base -->
@@ -440,9 +440,8 @@ components/build-service-prod.yaml      <span class="code-comment"># 500 lines (
                     <div style="font-weight: bold; color: #2c5282; margin-bottom: 8px;">📁 base/ <span style="font-weight: normal; color: #4a5568;">— Common resources for ALL environments</span></div>
                     <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-left: 20px;">
                         <code style="background: #bee3f8; padding: 4px 10px; border-radius: 4px; font-size: 0.85em;">kustomization.yaml</code>
-                        <code style="background: #bee3f8; padding: 4px 10px; border-radius: 4px; font-size: 0.85em;">deployment.yaml</code>
-                        <code style="background: #bee3f8; padding: 4px 10px; border-radius: 4px; font-size: 0.85em;">service.yaml</code>
-                        <code style="background: #bee3f8; padding: 4px 10px; border-radius: 4px; font-size: 0.85em;">rbac.yaml</code>
+                        <code style="background: #bee3f8; padding: 4px 10px; border-radius: 4px; font-size: 0.85em;">argocd-roles/</code>
+                        <code style="background: #bee3f8; padding: 4px 10px; border-radius: 4px; font-size: 0.85em;">rbac/</code>
                     </div>
                 </div>
                 
@@ -451,7 +450,7 @@ components/build-service-prod.yaml      <span class="code-comment"># 500 lines (
                     <div style="font-weight: bold; color: #2f855a; margin-bottom: 8px;">📁 development/ <span style="font-weight: normal; color: #4a5568;">— Dev environment overlay</span></div>
                     <div style="margin-left: 20px;">
                         <code style="background: #c6f6d5; padding: 4px 10px; border-radius: 4px; font-size: 0.85em;">kustomization.yaml</code>
-                        <span style="color: #718096; font-size: 0.85em; margin-left: 8px;">Patches base for dev</span>
+                        <span style="color: #718096; font-size: 0.85em; margin-left: 8px;">resources: [- ../base], namespace application-service</span>
                     </div>
                 </div>
                 
@@ -460,7 +459,7 @@ components/build-service-prod.yaml      <span class="code-comment"># 500 lines (
                     <div style="font-weight: bold; color: #c05621; margin-bottom: 8px;">📁 staging/base/ <span style="font-weight: normal; color: #4a5568;">— Staging environment overlay</span></div>
                     <div style="margin-left: 20px;">
                         <code style="background: #feebc8; padding: 4px 10px; border-radius: 4px; font-size: 0.85em;">kustomization.yaml</code>
-                        <span style="color: #718096; font-size: 0.85em; margin-left: 8px;">Patches base for staging</span>
+                        <span style="color: #718096; font-size: 0.85em; margin-left: 8px;">resources: [- ../../base], plus the prometheus remote and replaced config maps</span>
                     </div>
                 </div>
                 
@@ -469,79 +468,82 @@ components/build-service-prod.yaml      <span class="code-comment"># 500 lines (
                     <div style="font-weight: bold; color: #c53030; margin-bottom: 8px;">📁 production/base/ <span style="font-weight: normal; color: #4a5568;">— Production environment overlay</span></div>
                     <div style="margin-left: 20px;">
                         <code style="background: #fed7d7; padding: 4px 10px; border-radius: 4px; font-size: 0.85em;">kustomization.yaml</code>
-                        <span style="color: #718096; font-size: 0.85em; margin-left: 8px;">Patches base for production</span>
+                        <span style="color: #718096; font-size: 0.85em; margin-left: 8px;">Repeats argocd-roles, rbac, the upstream ref, prometheus, and the image pin</span>
                     </div>
                 </div>
                 
                 <div style="background: #e2e8f0; padding: 12px; border-radius: 5px; margin-top: 15px; font-size: 0.9em; color: #4a5568;">
-                    <strong>Note:</strong> staging/ and production/ have an extra /base/ subdirectory because they have additional sub-overlays for stone-* clusters.
+                    <strong>Note:</strong> <code>staging/kustomization.yaml</code> and <code>production/kustomization.yaml</code> point at <code>base</code>. Cluster overlays sit beside that base: <code>staging/stone-stage-p01</code>, and under production the <code>stone-prod-*</code> and <code>kflux-*</code> directories. <code>k-components/</code> is a sibling of <code>base/</code>; the base and production/base kustomizations pull it in.
                 </div>
             </div>
             
             <div class="info-box">
                 <h3>📌 Key Insight:</h3>
                 <p style="margin-top: 10px; line-height: 1.6;">
-                    The <code>base/</code> directory contains <strong>actual YAML manifests</strong>. 
-                    The overlay directories contain <strong>only kustomization.yaml files</strong> that reference 
-                    the base and apply patches. This is the DRY (Don't Repeat Yourself) principle in action!
+                    The <code>base/</code> directory contains the shared kustomization, <code>argocd-roles/</code>, and <code>rbac/</code>.
+                    The development overlay contains <strong>only a kustomization.yaml</strong> that imports the base.
+                    This is the DRY (Don't Repeat Yourself) principle in action!
                 </p>
             </div>
         </div>
         
         <!-- Real Example -->
         <div class="section">
-            <h2 class="section-title">🎯 Real Example: build-service</h2>
+            <h2 class="section-title">🎯 Real Example: components/has</h2>
             
             <div class="comparison-grid">
                 <div class="comparison-column base">
                     <div class="comparison-title">Base (Shared)</div>
                     <div class="code-block">
-<span class="code-comment"># base/kustomization.yaml</span>
+<span class="code-comment"># components/has/base/kustomization.yaml</span>
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
 resources:
-- deployment.yaml
-- service.yaml
-- rbac.yaml
+- ./argocd-roles
+- ./rbac
+- https://github.com/redhat-appstudio/application-service/config/default?ref=ad51acd4301639c1e35399f2218671cf17a6e68e
 
-<span class="code-comment"># Common labels for all environments</span>
-commonLabels:
-  app: build-service
-  app.kubernetes.io/name: build-service
+components:
+- ../k-components/manager-resources
+- ../k-components/enable-profiling
+
+images:
+- name: quay.io/redhat-appstudio/application-service
+  newName: quay.io/redhat-appstudio/application-service
+  newTag: ad51acd4301639c1e35399f2218671cf17a6e68e
+
+configMapGenerator:
+- literals:
+  - GITHUB_ORG=""
+  name: github-config
+  behavior: replace
+- literals:
+  - ENVIRONMENT="development"
+  name: feature-flag-config
+  behavior: replace
+
+namespace: application-service
                     </div>
                     <div style="margin-top: 15px; color: #4a5568; line-height: 1.6;">
-                        This base is referenced by ALL overlays. Changes here affect dev, staging, AND production.
+                        development/ and staging/base import this file. production/base lists these same local directories and the upstream ref itself.
                     </div>
                 </div>
                 
                 <div class="comparison-column overlay">
                     <div class="comparison-title">Development Overlay</div>
                     <div class="code-block">
-<span class="code-comment"># development/kustomization.yaml</span>
+<span class="code-comment"># components/has/development/kustomization.yaml</span>
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
-<span class="code-highlight">bases:</span>
-<span class="code-highlight">- ../base</span>  <span class="code-comment">← References common base!</span>
+<span class="code-highlight">resources:</span>
+<span class="code-highlight">- ../base</span>  <span class="code-comment">← References common base</span>
 
-<span class="code-comment"># Dev-specific image (gets updated by Renovate)</span>
-<span class="code-highlight">images:</span>
-<span class="code-highlight">- name: quay.io/konflux-ci/build-service</span>
-<span class="code-highlight">  newTag: abc123def456...</span>
-
-<span class="code-comment"># Dev-specific patches</span>
-patches:
-- target:
-    kind: Deployment
-    name: build-service
-  patch: |-
-    - op: replace
-      path: /spec/replicas
-      value: 1  <span class="code-comment">← Only 1 replica in dev</span>
+namespace: application-service
                     </div>
                     <div style="margin-top: 15px; color: #4a5568; line-height: 1.6;">
-                        This overlay adds/modifies ONLY what's different for development. Everything else comes from base!
+                        This overlay imports the base and sets the namespace. The image pin and shared resources come from the base.
                     </div>
                 </div>
             </div>
@@ -549,19 +551,20 @@ patches:
             <div class="example-box">
                 <div class="example-title">🔍 What Happens When You Run Kustomize Build?</div>
                 <div class="code-block" style="background: white; color: #2d3748; margin-top: 15px;">
-$ kubectl kustomize components/build-service/development
+$ kubectl kustomize components/has/development
 
 <span class="code-comment"># Kustomize process:</span>
-1. Read base/kustomization.yaml
-2. Load all resources: deployment.yaml, service.yaml, rbac.yaml
-3. Apply commonLabels from base
-4. Read development/kustomization.yaml
-5. <span class="code-highlight">Apply image tag patch</span> (newTag: abc123...)
-6. <span class="code-highlight">Apply replica patch</span> (replicas: 1)
-7. Output final, merged YAML
+1. Read development/kustomization.yaml
+2. Follow resources: ../base
+3. Load base resources: argocd-roles/, rbac/, and the upstream application-service config
+4. Apply base components: manager-resources and enable-profiling
+5. <span class="code-highlight">Apply the image pin from base</span> (newTag: ad51acd4301639c1e35399f2218671cf17a6e68e)
+6. Generate github-config and feature-flag-config
+7. Set namespace application-service
+8. Output final, merged YAML
 
 <span class="code-comment"># Result: Full Kubernetes manifests ready to apply!</span>
-<span class="code-comment"># The manifests have base content + dev-specific patches</span>
+<span class="code-comment"># The Deployment comes from the upstream ref, patched by the k-components</span>
                 </div>
             </div>
         </div>
@@ -575,11 +578,12 @@ $ kubectl kustomize components/build-service/development
                     <h4>✅ Image Tag Overrides</h4>
                     <div class="code-block" style="margin-top: 10px;">
 images:
-- name: quay.io/konflux-ci/service
-  newTag: <span class="code-highlight">different-per-env</span>
+- name: quay.io/redhat-appstudio/application-service
+  newName: quay.io/redhat-appstudio/application-service
+  newTag: <span class="code-highlight">ad51acd4301639c1e35399f2218671cf17a6e68e</span>
                     </div>
                     <p style="margin-top: 10px; color: #4a5568;">
-                        <strong>Why:</strong> Dev uses latest, staging uses tested, prod uses stable.
+                        <strong>Why:</strong> This pin is in <code>components/has/base/kustomization.yaml</code> and repeated in <code>components/has/production/base/kustomization.yaml</code>. development and staging/base have no images block.
                     </p>
                 </div>
                 
@@ -652,13 +656,10 @@ resources:
                 <div class="practice-card">
                     <h4>✅ Namespace Patches</h4>
                     <div class="code-block" style="margin-top: 10px;">
-namespace: <span class="code-highlight">build-service-dev</span>
-
-<span class="code-comment"># Or for multi-tenant:</span>
-nameSuffix: <span class="code-highlight">-dev</span>
+namespace: <span class="code-highlight">application-service</span>
                     </div>
                     <p style="margin-top: 10px; color: #4a5568;">
-                        <strong>Why:</strong> Each environment deploys to different namespace.
+                        <strong>Why:</strong> The base, development, staging/base, and production/base all set namespace application-service.
                     </p>
                 </div>
             </div>
@@ -695,7 +696,7 @@ env:
                 </div>
                 
                 <div class="antipattern-card">
-                    <h4>❌ Not Using Bases Reference</h4>
+                    <h4>❌ Listing Base Files One by One</h4>
                     <div class="code-block" style="margin-top: 10px;">
 <span class="code-comment"># DON'T DO THIS:</span>
 resources:
@@ -704,7 +705,7 @@ resources:
 - ../../base/rbac.yaml
                     </div>
                     <p style="margin-top: 10px; color: #4a5568;">
-                        <strong>Why wrong:</strong> Use <code>bases: [../base]</code> to reference the entire base directory!
+                        <strong>Why wrong:</strong> development imports the base with <code>resources: [- ../base]</code>. staging/base uses <code>resources: [- ../../base]</code>.
                     </p>
                 </div>
                 
@@ -763,19 +764,21 @@ patches:
 <span class="code-comment"># What MintMaker does:</span>
 1. Detects new image in quay.io
 2. Opens PR to infra-deployments
-3. <span class="code-highlight">Updates image tag in ALL overlays</span> (dev, staging, prod)
+3. <span class="code-highlight">Updates the image pin where HAS stores it</span>
 4. CI tests the change
 5. After merge, ArgoCD deploys
 
-<span class="code-comment"># Files changed by MintMaker PR:</span>
-- components/my-service/development/kustomization.yaml
-- components/my-service/staging/base/kustomization.yaml
-- components/my-service/production/base/kustomization.yaml
+<span class="code-comment"># Files that contain the application-service image pin:</span>
+- components/has/base/kustomization.yaml
+- components/has/production/base/kustomization.yaml
 
-<span class="code-comment"># Each gets updated with new image tag:</span>
+<span class="code-comment"># development and staging/base import the base, so they follow that pin.</span>
+
+<span class="code-comment"># Both files contain this images block:</span>
 images:
-- name: quay.io/konflux-ci/my-service
-  newTag: <span class="code-highlight">abc123def456...</span>  <span class="code-comment">← NEW SHA!</span>
+- name: quay.io/redhat-appstudio/application-service
+  newName: quay.io/redhat-appstudio/application-service
+  newTag: <span class="code-highlight">ad51acd4301639c1e35399f2218671cf17a6e68e</span>
                 </div>
             </div>
             
@@ -801,7 +804,7 @@ images:
 2. Write base/ manifests with common config
 
 3. Write overlay kustomization.yaml files:
-   - Reference base: <code>bases: [../base]</code>
+   - Reference base: <code>resources: [- ../base]</code>
    - Set image tag
    - Add environment-specific patches
 
@@ -822,21 +825,21 @@ images:
             
             <div class="code-block">
 <span class="code-comment"># 1. Test kustomize build (does it produce valid YAML?)</span>
-kubectl kustomize components/build-service/development
+kubectl kustomize components/has/development
 
 <span class="code-comment"># 2. Test kustomize build AND kubectl validation</span>
-kubectl kustomize components/build-service/development | kubectl apply --dry-run=client -f -
+kubectl kustomize components/has/development | kubectl apply --dry-run=client -f -
 
 <span class="code-comment"># 3. Check what changed compared to current deployment</span>
-kubectl kustomize components/build-service/development | kubectl diff -f -
+kubectl kustomize components/has/development | kubectl diff -f -
 
 <span class="code-comment"># 4. Test all three overlays</span>
-kubectl kustomize components/build-service/development
-kubectl kustomize components/build-service/staging/base
-kubectl kustomize components/build-service/production/base
+kubectl kustomize components/has/development
+kubectl kustomize components/has/staging/base
+kubectl kustomize components/has/production/base
 
 <span class="code-comment"># 5. Validate with kubeval (if installed)</span>
-kubectl kustomize components/build-service/development | kubeval
+kubectl kustomize components/has/development | kubeval
 
 <span class="code-comment"># Common errors to catch:</span>
 <span class="code-highlight">✗ Error: no matches for kind "Deploymen" (typo!)</span>
@@ -897,17 +900,17 @@ components/my-service/
     base/                     <span class="code-comment">← Shared by all environments</span>
         kustomization.yaml    <span class="code-comment">← Lists resources</span>
         *.yaml                <span class="code-comment">← Actual manifests</span>
-    development/              <span class="code-comment">← Dev-specific</span>
-        kustomization.yaml    <span class="code-comment">← Patches base</span>
-    staging/base/             <span class="code-comment">← Staging-specific</span>
-        kustomization.yaml    <span class="code-comment">← Patches base</span>
-    production/base/          <span class="code-comment">← Prod-specific</span>
-        kustomization.yaml    <span class="code-comment">← Patches base</span>
+    development/              <span class="code-comment">← Imports ../base</span>
+        kustomization.yaml    <span class="code-comment">← resources: [- ../base]</span>
+    staging/base/             <span class="code-comment">← Imports ../../base</span>
+        kustomization.yaml    <span class="code-comment">← resources: [- ../../base]</span>
+    production/base/          <span class="code-comment">← Repeats the pin</span>
+        kustomization.yaml    <span class="code-comment">← own resources and images block</span>
 
 <span class="code-highlight">🔧 Common kustomization.yaml Stanzas:</span>
 
-<span class="code-comment"># Reference base:</span>
-bases:
+<span class="code-comment"># Reference base from development/:</span>
+resources:
 - ../base
 
 <span class="code-comment"># Override image tag:</span>

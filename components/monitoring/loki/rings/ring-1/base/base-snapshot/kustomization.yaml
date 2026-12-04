@@ -1,0 +1,11 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - loki-ns.yaml
+  - loki-operatorgroup.yaml
+  - loki-subscription.yaml
+  - loki-lokistack.yaml
+  - rbac
+
+generatorOptions:
+  disableNameSuffixHash: true

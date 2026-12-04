@@ -46,8 +46,11 @@ rules:
   - apiGroups:
       - konflux-ci.dev
     resources:
+      - components
+      - imagerepositories
       - componentgroups
       - nudgeconfigs
+      - dependencyupdatechecks
     verbs:
       - '*'
   # Grant READ-ONLY access (plus delete) to API groups that can create pods
@@ -108,7 +111,6 @@ rules:
       - datamover.oadp.openshift.io
       - dex.coreos.com
       - discovery.k8s.io
-      - dynatrace.com
       - eaas.konflux-ci.dev
       - events.k8s.io
       - eventing.knative.dev
