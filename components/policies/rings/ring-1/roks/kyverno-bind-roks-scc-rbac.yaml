@@ -1,0 +1,33 @@
+# The Kyverno background controller creates the generated RoleBindings. Creating a RoleBinding
+# that references a ClusterRole requires either holding every permission in that ClusterRole or
+# the `bind` verb on it, so allow it to bind this one role and nothing else.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: kyverno-background:bind-appstudio-pipelines-scc-roks
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+rules:
+- apiGroups:
+  - rbac.authorization.k8s.io
+  resources:
+  - clusterroles
+  resourceNames:
+  - appstudio-pipelines-scc-roks-use
+  verbs:
+  - bind
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: kyverno-background:bind-appstudio-pipelines-scc-roks
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: kyverno-background:bind-appstudio-pipelines-scc-roks
+subjects:
+- kind: ServiceAccount
+  name: kyverno-background-controller
+  namespace: konflux-kyverno
