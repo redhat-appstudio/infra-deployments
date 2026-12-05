@@ -4,4 +4,8 @@ resources:
 - buildah-roks-seccomp-and-caps-cp.yaml
 - buildah-roks-scc.yaml
 - buildah-roks-scc-clusterrole.yaml
-- buildah-roks-scc-clusterrolebinding.yaml
+# Grants the ROKS SCC to the per-component build service accounts. The SCC must not be
+# granted to the Tekton controller: SCC admission considers the pod creator, so a controller
+# grant makes this RunAsAny SCC apply to every Tekton pod on the cluster and breaks tasks that
+# set runAsNonRoot (no numeric UID to verify).
+- build-pipeline-roks-scc-gp.yaml
