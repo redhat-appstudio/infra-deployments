@@ -1155,6 +1155,256 @@ PIPELINERUN_DEFINITIONS: Dict[str, PipelineRunTestData] = {
         }
     },
 
+    "kanary_pipelinerun": {
+        "name": "Kanary health-check pipeline in appstudio-kanary-exporter namespace",
+        "pipelinerun": {
+            "apiVersion": "tekton.dev/v1",
+            "kind": "PipelineRun",
+            "metadata": {
+                "name": "kanary-simple-stone-stg-rh01-single-arch",
+                "namespace": "appstudio-kanary-exporter"
+            },
+            "spec": {
+                "pipelineRef": {"name": "kanary-run-simple"},
+                "workspaces": [{"name": "artifacts", "emptyDir": {}}]
+            }
+        },
+        "expected": {
+            "annotations": {
+                "kueue.konflux-ci.dev/requests-konflux-ci-dev-token": "1",
+            },
+            "labels": {
+                "kueue.x-k8s.io/queue-name": "pipelines-queue",
+                "kueue.x-k8s.io/priority-class": "konflux-kanary"
+            }
+        }
+    },
+
+    "kanary_tenant_pipelinerun": {
+        "name": "Kanary-triggered build in perfscale tenant namespace",
+        "pipelinerun": {
+            "apiVersion": "tekton.dev/v1",
+            "kind": "PipelineRun",
+            "metadata": {
+                "name": "kanary-build-in-tenant",
+                "namespace": "konflux-perfscale-4-tenant",
+                "labels": {
+                    "appstudio.openshift.io/kanary": "true",
+                    "pipelinesascode.tekton.dev/event-type": "push"
+                }
+            },
+            "spec": {
+                "pipelineRef": {"name": "build-pipeline"},
+                "workspaces": [{"name": "shared-workspace", "emptyDir": {}}]
+            }
+        },
+        "expected": {
+            "annotations": {
+                "kueue.konflux-ci.dev/requests-konflux-ci-dev-token": "1",
+            },
+            "labels": {
+                "kueue.x-k8s.io/queue-name": "pipelines-queue",
+                "kueue.x-k8s.io/priority-class": "konflux-kanary"
+            }
+        }
+    },
+
+    "kanary_managed_release_pipelinerun": {
+        "name": "Kanary release in managed perfscale namespace",
+        "pipelinerun": {
+            "apiVersion": "tekton.dev/v1",
+            "kind": "PipelineRun",
+            "metadata": {
+                "name": "kanary-release",
+                "namespace": "managed-konflux-perfscale-tenant",
+                "labels": {
+                    "appstudio.openshift.io/kanary": "true",
+                    "appstudio.openshift.io/service": "release",
+                    "pipelines.appstudio.openshift.io/type": "managed"
+                }
+            },
+            "spec": {
+                "pipelineRef": {"name": "release-pipeline"},
+                "workspaces": [{"name": "shared-workspace", "emptyDir": {}}]
+            }
+        },
+        "expected": {
+            "annotations": {
+                "kueue.konflux-ci.dev/requests-konflux-ci-dev-token": "1",
+                "kueue.konflux-ci.dev/requests-konflux-release": "1",
+            },
+            "labels": {
+                "kueue.x-k8s.io/queue-name": "pipelines-queue",
+                "kueue.x-k8s.io/priority-class": "konflux-kanary"
+            }
+        }
+    },
+
+    "kanary_integration_pipelinerun": {
+        "name": "Labeled Kanary integration test in perfscale tenant",
+        "pipelinerun": {
+            "apiVersion": "tekton.dev/v1",
+            "kind": "PipelineRun",
+            "metadata": {
+                "name": "kanary-integration-pipelinerun",
+                "namespace": "konflux-perfscale-4-tenant",
+                "labels": {
+                    "appstudio.openshift.io/kanary": "true",
+                    "pac.test.appstudio.openshift.io/event-type": "push"
+                }
+            },
+            "spec": {
+                "pipelineRef": {"name": "integration-pipeline"},
+                "workspaces": [{"name": "shared-workspace", "emptyDir": {}}]
+            }
+        },
+        "expected": {
+            "annotations": {
+                "kueue.konflux-ci.dev/requests-konflux-ci-dev-token": "1"
+            },
+            "labels": {
+                "kueue.x-k8s.io/queue-name": "pipelines-queue",
+                "kueue.x-k8s.io/priority-class": "konflux-kanary"
+            }
+        }
+    },
+    "perfscale_unlabeled_build": {
+        "name": "Unlabeled loadtest build keeps its normal priority",
+        "pipelinerun": {
+            "apiVersion": "tekton.dev/v1",
+            "kind": "PipelineRun",
+            "metadata": {
+                "name": "perfscale-unlabeled-build",
+                "namespace": "konflux-perfscale-3-tenant",
+                "labels": {
+                    "pipelinesascode.tekton.dev/event-type": "push"
+                }
+            },
+            "spec": {
+                "pipelineRef": {"name": "build-pipeline"},
+                "workspaces": [{"name": "shared-workspace", "emptyDir": {}}]
+            }
+        },
+        "expected": {
+            "annotations": {
+                "kueue.konflux-ci.dev/requests-konflux-ci-dev-token": "1"
+            },
+            "labels": {
+                "kueue.x-k8s.io/queue-name": "pipelines-queue",
+                "kueue.x-k8s.io/priority-class": "konflux-post-merge-build"
+            }
+        }
+    },
+    "perfscale_without_labels": {
+        "name": "Perfscale PipelineRun without labels keeps default priority",
+        "pipelinerun": {
+            "apiVersion": "tekton.dev/v1",
+            "kind": "PipelineRun",
+            "metadata": {
+                "name": "perfscale-without-labels",
+                "namespace": "konflux-perfscale-1-tenant"
+            },
+            "spec": {
+                "pipelineRef": {"name": "build-pipeline"},
+                "workspaces": [{"name": "shared-workspace", "emptyDir": {}}]
+            }
+        },
+        "expected": {
+            "annotations": {
+                "kueue.konflux-ci.dev/requests-konflux-ci-dev-token": "1"
+            },
+            "labels": {
+                "kueue.x-k8s.io/queue-name": "pipelines-queue",
+                "kueue.x-k8s.io/priority-class": "konflux-default"
+            }
+        }
+    },
+    "perfscale_false_kanary_label": {
+        "name": "False Kanary label does not grant Kanary priority",
+        "pipelinerun": {
+            "apiVersion": "tekton.dev/v1",
+            "kind": "PipelineRun",
+            "metadata": {
+                "name": "perfscale-false-kanary-label",
+                "namespace": "konflux-perfscale-2-tenant",
+                "labels": {
+                    "appstudio.openshift.io/kanary": "false",
+                    "pipelinesascode.tekton.dev/event-type": "push"
+                }
+            },
+            "spec": {
+                "pipelineRef": {"name": "build-pipeline"},
+                "workspaces": [{"name": "shared-workspace", "emptyDir": {}}]
+            }
+        },
+        "expected": {
+            "annotations": {
+                "kueue.konflux-ci.dev/requests-konflux-ci-dev-token": "1"
+            },
+            "labels": {
+                "kueue.x-k8s.io/queue-name": "pipelines-queue",
+                "kueue.x-k8s.io/priority-class": "konflux-post-merge-build"
+            }
+        }
+    },
+    "kanary_label_outside_perfscale": {
+        "name": "Kanary label outside allowed namespaces keeps normal priority",
+        "pipelinerun": {
+            "apiVersion": "tekton.dev/v1",
+            "kind": "PipelineRun",
+            "metadata": {
+                "name": "kanary-label-outside-perfscale",
+                "namespace": "other-tenant",
+                "labels": {
+                    "appstudio.openshift.io/kanary": "true",
+                    "pipelinesascode.tekton.dev/event-type": "push"
+                }
+            },
+            "spec": {
+                "pipelineRef": {"name": "build-pipeline"},
+                "workspaces": [{"name": "shared-workspace", "emptyDir": {}}]
+            }
+        },
+        "expected": {
+            "annotations": {
+                "kueue.konflux-ci.dev/requests-konflux-ci-dev-token": "1"
+            },
+            "labels": {
+                "kueue.x-k8s.io/queue-name": "pipelines-queue",
+                "kueue.x-k8s.io/priority-class": "konflux-post-merge-build"
+            }
+        }
+    },
+    "perfscale_unlabeled_release": {
+        "name": "Unlabeled perfscale release keeps release priority",
+        "pipelinerun": {
+            "apiVersion": "tekton.dev/v1",
+            "kind": "PipelineRun",
+            "metadata": {
+                "name": "perfscale-unlabeled-release",
+                "namespace": "managed-konflux-perfscale-tenant",
+                "labels": {
+                    "appstudio.openshift.io/service": "release",
+                    "pipelines.appstudio.openshift.io/type": "managed"
+                }
+            },
+            "spec": {
+                "pipelineRef": {"name": "release-pipeline"},
+                "workspaces": [{"name": "shared-workspace", "emptyDir": {}}]
+            }
+        },
+        "expected": {
+            "annotations": {
+                "kueue.konflux-ci.dev/requests-konflux-ci-dev-token": "1",
+                "kueue.konflux-ci.dev/requests-konflux-release": "1"
+            },
+            "labels": {
+                "kueue.x-k8s.io/queue-name": "pipelines-queue",
+                "kueue.x-k8s.io/priority-class": "konflux-release"
+            }
+        }
+    },
+
     "mintmaker_triggered_tenant_pipelinerun": {
         "name": "Mintmaker-triggered pipeline in tenant namespace",
         "pipelinerun": {
@@ -1508,6 +1758,42 @@ TEST_COMBINATIONS: Dict[str, TestCombination] = {
         "pipelinerun_key": "nudge_pipelinerun",
         "config_key": "development"
     },
+    "kanary_dev": {
+        "pipelinerun_key": "kanary_pipelinerun",
+        "config_key": "development"
+    },
+    "kanary_tenant_dev": {
+        "pipelinerun_key": "kanary_tenant_pipelinerun",
+        "config_key": "development"
+    },
+    "kanary_managed_release_dev": {
+        "pipelinerun_key": "kanary_managed_release_pipelinerun",
+        "config_key": "development"
+    },
+    "kanary_integration_pipelinerun_dev": {
+        "pipelinerun_key": "kanary_integration_pipelinerun",
+        "config_key": "development"
+    },
+    "perfscale_unlabeled_build_dev": {
+        "pipelinerun_key": "perfscale_unlabeled_build",
+        "config_key": "development"
+    },
+    "perfscale_without_labels_dev": {
+        "pipelinerun_key": "perfscale_without_labels",
+        "config_key": "development"
+    },
+    "perfscale_false_kanary_label_dev": {
+        "pipelinerun_key": "perfscale_false_kanary_label",
+        "config_key": "development"
+    },
+    "kanary_label_outside_perfscale_dev": {
+        "pipelinerun_key": "kanary_label_outside_perfscale",
+        "config_key": "development"
+    },
+    "perfscale_unlabeled_release_dev": {
+        "pipelinerun_key": "perfscale_unlabeled_release",
+        "config_key": "development"
+    },
     "mintmaker_triggered_tenant_dev": {
         "pipelinerun_key": "mintmaker_triggered_tenant_pipelinerun",
         "config_key": "development"
@@ -1612,6 +1898,42 @@ TEST_COMBINATIONS: Dict[str, TestCombination] = {
     },
     "nudging_staging": {
         "pipelinerun_key": "nudge_pipelinerun",
+        "config_key": "staging"
+    },
+    "kanary_staging": {
+        "pipelinerun_key": "kanary_pipelinerun",
+        "config_key": "staging"
+    },
+    "kanary_tenant_staging": {
+        "pipelinerun_key": "kanary_tenant_pipelinerun",
+        "config_key": "staging"
+    },
+    "kanary_managed_release_staging": {
+        "pipelinerun_key": "kanary_managed_release_pipelinerun",
+        "config_key": "staging"
+    },
+    "kanary_integration_pipelinerun_staging": {
+        "pipelinerun_key": "kanary_integration_pipelinerun",
+        "config_key": "staging"
+    },
+    "perfscale_unlabeled_build_staging": {
+        "pipelinerun_key": "perfscale_unlabeled_build",
+        "config_key": "staging"
+    },
+    "perfscale_without_labels_staging": {
+        "pipelinerun_key": "perfscale_without_labels",
+        "config_key": "staging"
+    },
+    "perfscale_false_kanary_label_staging": {
+        "pipelinerun_key": "perfscale_false_kanary_label",
+        "config_key": "staging"
+    },
+    "kanary_label_outside_perfscale_staging": {
+        "pipelinerun_key": "kanary_label_outside_perfscale",
+        "config_key": "staging"
+    },
+    "perfscale_unlabeled_release_staging": {
+        "pipelinerun_key": "perfscale_unlabeled_release",
         "config_key": "staging"
     },
     "mintmaker_triggered_tenant_staging": {
