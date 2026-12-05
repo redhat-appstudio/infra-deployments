@@ -25,6 +25,10 @@ valuesInline:
       allowList:
         - ^/.+/@v/.* # <module>/@v/<version>.info|.mod|.zip and <module>/@v/list
         - ^/sumdb/.* # checksum database (e.g. sum.golang.org)
+      # FIND-005 / KFLUXVNGD-1240: opt-in redirect host allow-list (requires caching
+      # chart with redirectAllowHosts). Breakglass: replace with ["*"] or [].
+      redirectAllowHosts:
+        - storage.googleapis.com # proxy.golang.org ZIP CDN
       size: 1024
       ttl: 30d
   installCertManagerComponents: false
