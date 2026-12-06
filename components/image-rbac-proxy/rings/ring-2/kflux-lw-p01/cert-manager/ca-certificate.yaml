@@ -6,8 +6,8 @@ metadata:
 spec:
   isCA: true
   commonName: image-rbac-proxy-ca
-  # Long-lived so Route destinationCACertificate does not need frequent updates.
-  duration: 87600h # 10 years
+  # 90 days to align with the certificate rotation policy.
+  duration: 2160h # 90 days
   renewBefore: 720h # 30 days
   secretName: image-rbac-proxy-ca
   privateKey:
