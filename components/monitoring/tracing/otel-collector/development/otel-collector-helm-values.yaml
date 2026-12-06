@@ -1,6 +1,6 @@
 config:
   exporters:
-    otlphttp:
+    otlp_http:
       endpoint: http://tempo-tempo.tempo-operator.svc.cluster.local:4318
       tls:
         insecure: true
@@ -45,7 +45,7 @@ config:
       traces:
         exporters:
           - debug
-          - otlphttp
+          - otlp_http
         processors:
           - memory_limiter
           - attributes/collector-info
@@ -83,7 +83,7 @@ ports:
   zipkin:
     enabled: false
 image:
-  repository: quay.io/konflux-ci/opentelemetry-collector-k8s
+  # repository comes from the ApplicationSet helm parameters, which override this file
   pullPolicy: Always
   # Overrides the image tag whose default is the chart appVersion.
   tag: "0.156.0"
