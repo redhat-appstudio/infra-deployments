@@ -89,11 +89,18 @@ customConfig:
       compression: "gzip"
       labels:
         stream: "{{`{{ namespace }}`}}"
+      # use dangerously_allow_unconfined_template_resolution
+      # instead of static prefix to preserve backward compatibility
+      dangerously_allow_unconfined_template_resolution: true
       buffer:
         type: "memory"
         max_events: 10000
         when_full: "drop_newest"
 env:
+  # Vector 0.57 disables ${VAR} interpolation by default. Restore it for
+  # Restore it for s3 secret.
+  - name: VECTOR_DANGEROUSLY_ALLOW_ENV_VAR_INTERPOLATION
+    value: "true"
   - name: LOKI_USERNAME
     valueFrom:
       secretKeyRef:
@@ -142,9 +149,6 @@ tolerations:
   - effect: NoSchedule
     key: node.kubernetes.io/pid-pressure
     operator: Exists
-image:
-  repository: quay.io/kubearchive/vector
-  tag: 0.52.0-distroless-libc
 serviceAccount:
   create: true
   name: vector
