@@ -39,6 +39,12 @@ valuesInline:
     cache:
       allowList:
         - ^/repository/
+      # FIND-005 / KFLUXVNGD-1240: opt-in redirect host allow-list (requires caching
+      # chart with redirectAllowHosts). Breakglass: replace with ["*"] or [].
+      # https://help.sonatype.com/en/predictable-s3-bucket-urls.html
+      redirectAllowHosts:
+        - sonatype-repo-use1-p-red-hat-primary.s3.amazonaws.com
+        - sonatype-repo-usw2-p-red-hat-dr.s3.amazonaws.com
       size: 102400
       ttl: 30d
     resources:
