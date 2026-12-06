@@ -1,0 +1,153 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/kyverno/chainsaw/main/.schemas/json/test-chainsaw-v1alpha1.json
+apiVersion: chainsaw.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: generate-scc-binding-from-build-service-binding
+spec:
+  description: |
+    The generating policy must give the build service accounts listed in the
+    build-service managed konflux-pipelines-runner-bindings RoleBinding use of the
+    ROKS buildah SCC, which is what buildah needs for SYS_CHROOT and the unshare
+    seccomp profile on ROKS clusters.
+  concurrent: false
+  steps:
+  - name: given-policy-and-kyverno-bind-rbac-are-installed
+    try:
+    - apply:
+        file: ../../../../base/konflux-rbac/bootstrap-tenant-namespace/kyverno-background-cluster-role.yaml
+    - apply:
+        file: ../buildah-roks-scc-clusterrole.yaml
+    - apply:
+        file: ../kyverno-bind-roks-scc-rbac.yaml
+    - apply:
+        file: ../build-pipeline-roks-scc-gp.yaml
+    - sleep:
+        duration: 3s
+  - name: given-a-tenant-namespace-with-a-build-service-binding
+    try:
+    - apply:
+        file: ./resources/tenant-namespace.yaml
+        template: true
+    - apply:
+        file: ./resources/appstudio-pipelines-runner-clusterrole.yaml
+    - apply:
+        file: ./resources/runner-binding.yaml
+        template: true
+  - name: then-the-scc-rolebinding-is-generated
+    try:
+    - assert:
+        file: ./resources/expected-scc-binding.yaml
+        template: true
+        timeout: 60s
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/kyverno/chainsaw/main/.schemas/json/test-chainsaw-v1alpha1.json
+apiVersion: chainsaw.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: no-scc-grant-for-non-build-subjects
+spec:
+  description: |
+    The policy fails closed: if the runner binding contains a subject that is not a
+    build-pipeline-* ServiceAccount of the same namespace, nothing is generated, so a
+    forged subject cannot be turned into an SCC grant.
+  concurrent: false
+  steps:
+  - name: given-policy-and-kyverno-bind-rbac-are-installed
+    try:
+    - apply:
+        file: ../../../../base/konflux-rbac/bootstrap-tenant-namespace/kyverno-background-cluster-role.yaml
+    - apply:
+        file: ../buildah-roks-scc-clusterrole.yaml
+    - apply:
+        file: ../kyverno-bind-roks-scc-rbac.yaml
+    - apply:
+        file: ../build-pipeline-roks-scc-gp.yaml
+    - sleep:
+        duration: 3s
+  - name: given-a-tenant-namespace-with-a-forged-binding
+    try:
+    - apply:
+        file: ./resources/tenant-namespace.yaml
+        template: true
+    - apply:
+        file: ./resources/appstudio-pipelines-runner-clusterrole.yaml
+    - apply:
+        file: ./resources/forged-runner-binding.yaml
+        template: true
+  - name: then-no-scc-rolebinding-is-generated
+    try:
+    - script:
+        timeout: 60s
+        content: |
+          set -e
+          for i in $(seq 1 10); do
+            if kubectl -n "$NAMESPACE" get rolebinding build-pipeline-roks-scc >/dev/null 2>&1; then
+              echo "unexpected: an SCC grant was generated for a forged binding"
+              exit 1
+            fi
+            sleep 2
+          done
+          echo "no SCC grant generated, as expected"
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/kyverno/chainsaw/main/.schemas/json/test-chainsaw-v1alpha1.json
+apiVersion: chainsaw.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: runner-binding-is-protected
+spec:
+  description: |
+    konflux-pipelines-runner-bindings is the provenance for the SCC grant, so only
+    build-service (and cluster admins) may write it. A tenant principal with edit
+    rights in the namespace must be denied.
+  concurrent: false
+  steps:
+  - name: given-a-tenant-namespace-with-a-build-service-binding
+    try:
+    - apply:
+        file: ./resources/tenant-namespace.yaml
+        template: true
+    - apply:
+        file: ./resources/appstudio-pipelines-runner-clusterrole.yaml
+    - apply:
+        file: ./resources/runner-binding.yaml
+        template: true
+  - name: when-the-protecting-policy-is-installed
+    try:
+    - apply:
+        file: ../protect-build-runner-binding-vap.yaml
+    - sleep:
+        duration: 1s
+  - name: then-a-tenant-principal-can-not-modify-it
+    try:
+    - script:
+        timeout: 60s
+        content: |
+          set -e
+          kubectl -n "$NAMESPACE" create role rolebinding-writer \
+            --verb=get,patch,update --resource=rolebindings.rbac.authorization.k8s.io \
+            --dry-run=client -o yaml | kubectl apply -f -
+          kubectl -n "$NAMESPACE" create rolebinding tenant-edit \
+            --role=rolebinding-writer --serviceaccount="$NAMESPACE:tenant-user"
+          if kubectl -n "$NAMESPACE" patch rolebinding konflux-pipelines-runner-bindings \
+              --type=json \
+              -p '[{"op":"add","path":"/subjects/-","value":{"kind":"ServiceAccount","name":"build-pipeline-forged"}}]' \
+              --as="system:serviceaccount:$NAMESPACE:tenant-user"; then
+            echo "unexpected: a tenant principal modified the protected binding"
+            exit 1
+          fi
+          echo "tenant principal denied, as expected"
+  - name: then-build-service-can-still-modify-it
+    try:
+    - script:
+        timeout: 60s
+        content: |
+          set -e
+          kubectl -n "$NAMESPACE" create role rolebinding-writer \
+            --verb=get,patch,update --resource=rolebindings.rbac.authorization.k8s.io \
+            --dry-run=client -o yaml | kubectl apply -f -
+          kubectl -n "$NAMESPACE" create rolebinding build-service-edit \
+            --role=rolebinding-writer --serviceaccount="build-service:build-service-controller-manager"
+          kubectl -n "$NAMESPACE" patch rolebinding konflux-pipelines-runner-bindings \
+            --type=json \
+            -p '[{"op":"add","path":"/subjects/-","value":{"kind":"ServiceAccount","name":"build-pipeline-second"}}]' \
+            --as="system:serviceaccount:build-service:build-service-controller-manager"
