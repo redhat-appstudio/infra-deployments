@@ -17,6 +17,12 @@
   command: |
     yq -i eval '(.[0].value) += [{"values.ring": "{{ ring }}", "nameNormalized": "{{ shortname }}", "values.clusterDir": "{{ shortname }}"}]' {{ dst }}/argo-cd-apps/k-components/deploy-to-{{ tenant_cluster_group }}-clusters/{{ tenant_cluster_list }}-clusters-list-patch.yaml
 
+- name: Add staging cluster to `deploy-to-staging-tenant-and-hub-clusters` k-component
+  tags: [applicationsets]
+  command: |
+    yq -i eval '(.[0].value) += [{"values.ring": "{{ ring }}", "nameNormalized": "{{ shortname }}", "values.clusterDir": "{{ shortname }}"}]' {{ dst }}/argo-cd-apps/k-components/deploy-to-staging-tenant-and-hub-clusters/tenant-and-hub-clusters-list-patch.yaml
+  when: env == 'staging'
+
 - name: Add cluster to `deploy-to-{{ env }}-internal-tenant-clusters` k-component
   tags: [applicationsets]
   command: |
