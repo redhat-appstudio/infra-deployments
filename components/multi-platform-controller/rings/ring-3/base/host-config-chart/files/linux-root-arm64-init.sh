@@ -1,5 +1,10 @@
 #!/bin/bash -ex
 
+# If you change the mount, bind-mount or SSH-key logic below, mirror it in
+# linux-root-arm64-init-cockpit.sh: stone-prod-p02 uses that variant until
+# RHELCMP-15736 is promoted to every cluster.
+
+
 # Create required directories
 mkdir -p /home/var-lib-containers /var/lib/containers /home/var-tmp /var/tmp /home/ec2-user/.ssh
 
