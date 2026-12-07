@@ -1,7 +1,7 @@
 name: Operator Changelog
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize, reopened]
     paths:
       - 'components/konflux-operator/rings/*/base/invariant/kustomization.yaml'
@@ -22,6 +22,7 @@ jobs:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # hash v7
         with:
           fetch-depth: 0
+          ref: ${{ github.event.pull_request.base.sha }}
 
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
