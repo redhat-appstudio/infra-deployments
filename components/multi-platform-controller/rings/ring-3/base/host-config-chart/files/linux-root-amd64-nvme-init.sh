@@ -1,5 +1,10 @@
 #!/bin/bash -ex
 
+# If you change the mount, bind-mount or SSH-key logic below, mirror it in
+# linux-root-amd64-nvme-init-cockpit.sh: stone-prod-p02 uses that variant until
+# RHELCMP-15736 is promoted to every cluster.
+
+
 # Format and mount NVMe disk
 mkfs -t xfs /dev/nvme1n1
 mount /dev/nvme1n1 /home
