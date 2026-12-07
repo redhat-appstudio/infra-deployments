@@ -118,9 +118,22 @@ and is not committed.
 
 ## Banners
 
-Cluster banners are `spec.info.spec.banner.items` on the `Konflux` CR. Each item needs `summary` (Markdown) and `type` (`info`, `warning`, or `danger`).
+Manage the configured banner list in Git at `spec.info.spec.banner.items` on the
+cluster-scoped `Konflux/konflux` custom resource. Each item needs `summary`
+(Markdown) and `type` (`info`, `warning`, or `danger`).
 
 Values shared by every cluster in a ring go on the ring CR, `rings/ring-N/base/cr/konflux-info/konflux-info.yaml`. Values that differ per cluster go in that cluster's overlay, `rings/ring-N/<cluster>/konflux-info/info-patch.yaml`. When the overlay sets `banner.items`, that list replaces the ring list.
+
+The optional runtime `spec.info.spec.bannerOverride` accepts the same fields as a
+configured banner item. The operator renders the override first, followed by the
+configured list. [Upstream CRD schema](https://github.com/konflux-ci/konflux-ci/blob/ff30e737eb25ca56979b2517fa897bcaa1f1b252/operator/config/crd/bases/konflux.konflux-ci.dev_konfluxes.yaml#L1384)
+
+On clusters where the deployed Konflux Operator image and the matching `Konflux`
+and `KonfluxInfo` CRDs support `bannerOverride`, set the override with a merge patch
+on the live `Konflux/konflux` resource. Clear it by patching the field to `null`.
+The ApplicationSets preserve the live override during sync while Argo CD
+continues syncing `banner.items` from Git.
+[Set and clear runbook](https://github.com/konflux-ci/konflux-ci/blob/ff30e737eb25ca56979b2517fa897bcaa1f1b252/operator/docs/content/docs/guides/apply-konflux-cr.md#set-a-temporary-ui-banner)
 
 ## Konflux CR ownership
 
