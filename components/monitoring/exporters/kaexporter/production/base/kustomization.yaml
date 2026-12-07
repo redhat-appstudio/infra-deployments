@@ -1,12 +1,12 @@
 resources:
   - rbac
   - configs
-  - https://github.com/redhat-appstudio/o11y/config/exporters/monitoring/kaexporter/base?ref=7f69de6563b1f9c0e9e053cafacebb7ce8d7220a
+  - https://github.com/redhat-appstudio/o11y/config/exporters/monitoring/kaexporter/base?ref=c8c80e591640e88f31faa560a2ca28706cea0be2
 
 images:
-  - name: quay.io/redhat-appstudio/o11y
-    newName: quay.io/redhat-appstudio/o11y
-    newTag: 7f69de6563b1f9c0e9e053cafacebb7ce8d7220a
+  - name: quay.io/redhat-appstudio/kaexporter
+    newName: quay.io/redhat-appstudio/kaexporter
+    digest: sha256:0f572dac1150e717e11a2f3d1a8a8ce90abc2b484974a26fadd0ffb002428009
 
 patches:
   - path: ./configs/kaexporter-deployment-patch.yaml
