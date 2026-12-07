@@ -79,7 +79,6 @@
       - cert-manager
       - cost-management
       - knative-eventing
-      - kubearchive
       - monitoring/prometheus
 
     templated_rd_components:
@@ -88,6 +87,7 @@
       - image-rbac-proxy
       - konflux-kite
       - konflux-operator
+      - kubearchive
       - kueue
       - kyverno
       - mintmaker
@@ -107,7 +107,6 @@
     argo_cd_app_files:
       - "{{ dst }}/argo-cd-apps/base/all-clusters/infra-deployments/monitoring-workload-prometheus/monitoring-workload-prometheus.yaml"
       - "{{ dst }}/argo-cd-apps/base/member/infra-deployments/cert-manager/cert-manager.yaml"
-      - "{{ dst }}/argo-cd-apps/base/member/infra-deployments/kubearchive/kubearchive.yaml"
       - "{{ dst }}/argo-cd-apps/base/member/infra-deployments/proactive-scaler/proactive-scaler.yaml"
 
     expected_vault_secrets:
