@@ -1,0 +1,57 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  namespace: cert-manager
+  name: trust-manager-tracking-expiry
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  namespace: cert-manager
+  name: trust-manager-tracking-expiry
+rules:
+- apiGroups: [""]
+  resources: ["configmaps"]
+  resourceNames: ["trust-manager-tracking-cleanup-window"]
+  verbs: ["get", "delete"]
+- apiGroups: ["rbac.authorization.k8s.io"]
+  resources: ["rolebindings"]
+  resourceNames: ["trust-manager-tracking-cleanup-window"]
+  verbs: ["get", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  namespace: cert-manager
+  name: trust-manager-tracking-expiry
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: trust-manager-tracking-expiry
+subjects:
+- kind: ServiceAccount
+  name: trust-manager-tracking-expiry
+  namespace: cert-manager
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: trust-manager-tracking-expiry
+rules:
+- apiGroups: ["rbac.authorization.k8s.io"]
+  resources: ["clusterrolebindings"]
+  resourceNames: ["trust-manager-tracking-cleanup-window"]
+  verbs: ["get", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: trust-manager-tracking-expiry
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: trust-manager-tracking-expiry
+subjects:
+- kind: ServiceAccount
+  name: trust-manager-tracking-expiry
+  namespace: cert-manager
