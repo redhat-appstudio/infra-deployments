@@ -1,0 +1,11 @@
+# Vendored from https://github.com/konflux-ci/mintmaker/tree/373b8980997be5879d577c22570303c281a5d2b3/config/renovate
+# The Tekton manager schedule is removed so Tekton updates run on every Renovate run.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+configMapGenerator:
+- name: renovate-config
+  files:
+  - renovate.json
+  - self_hosted.json
+  options:
+    disableNameSuffixHash: true

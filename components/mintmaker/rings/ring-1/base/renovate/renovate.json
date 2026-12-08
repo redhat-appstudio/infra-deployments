@@ -1,0 +1,234 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    ":gitSignOff",
+    ":disableDependencyDashboard"
+  ],
+  "ignorePresets": [
+    ":dependencyDashboard"
+  ],
+  "onboarding": false,
+  "requireConfig": "optional",
+  "inheritConfig": true,
+  "platformCommit": "enabled",
+  "autodiscover": false,
+  "pruneStaleBranches": true,
+  "parallelRunPruneStaleBranches": true,
+  "branchConcurrentLimit": 0,
+  "prConcurrentLimit": 20,
+  "configMigration": true,
+  "containerVulnerabilityAlerts": true,
+  "rpmVulnerabilityAlerts": true,
+  "osvVulnerabilityAlerts": true,
+  "vulnerabilityAlerts": {
+    "enabled": true
+  },
+  "minimumReleaseAge": "3 days",
+  "minimumReleaseAgeBehaviour": "timestamp-optional",
+  "additionalBranchPrefix": "{{baseBranch}}/",
+  "branchPrefix": "konflux/mintmaker/",
+  "enabledManagers": [
+    "ansible",
+    "ansible-galaxy",
+    "github-actions",
+    "tekton",
+    "dockerfile",
+    "rpm-lockfile",
+    "custom.regex",
+    "argocd",
+    "crossplane",
+    "fleet",
+    "flux",
+    "helm-requirements",
+    "helm-values",
+    "helmfile",
+    "helmsman",
+    "helmv3",
+    "jsonnet-bundler",
+    "kubernetes",
+    "kustomize",
+    "asdf",
+    "fvm",
+    "git-submodules",
+    "hermit",
+    "homebrew",
+    "osgi",
+    "pre-commit",
+    "vendir",
+    "terraform",
+    "terraform-version",
+    "terragrunt",
+    "terragrunt-version",
+    "tflint-plugin",
+    "pep621",
+    "pep723",
+    "pip-compile",
+    "pip_requirements",
+    "pip_setup",
+    "pipenv",
+    "poetry",
+    "pyenv",
+    "runtime-version",
+    "setup-cfg",
+    "gomod",
+    "ocb",
+    "gitlabci",
+    "gitlabci-include",
+    "cargo",
+    "bun",
+    "bun-version",
+    "meteor",
+    "nodenv",
+    "npm",
+    "nvm",
+    "bundler",
+    "ruby-version",
+    "puppet",
+    "gradle",
+    "gradle-wrapper",
+    "maven",
+    "maven-wrapper",
+    "deps-edn",
+    "sbt",
+    "scalafmt",
+    "leiningen",
+    "kotlin-script"
+  ],
+  "tekton": {
+    "managerFilePatterns": [
+      "/\\.yaml$/",
+      "/\\.yml$/"
+    ],
+    "includePaths": [
+      ".tekton/**"
+    ],
+    "packageRules": [
+      {
+        "matchPackageNames": [
+          "/^quay.io/konflux-ci/tekton-catalog//"
+        ],
+        "enabled": true,
+        "versioning": "semver-coerced",
+        "groupName": "Konflux references",
+        "branchPrefix": "konflux/references/",
+        "additionalBranchPrefix": "",
+        "group": {
+          "branchTopic": "{{{baseBranch}}}",
+          "commitMessageTopic": "{{{groupName}}}"
+        },
+        "commitMessageTopic": "Konflux references",
+        "recreateWhen": "always",
+        "rebaseWhen": "behind-base-branch"
+      },
+      {
+        "matchPackageNames": [
+          "/^quay.io/konflux-ci/konflux-vanguard//"
+        ],
+        "matchUpdateTypes": [
+          "replacement"
+        ],
+        "branchPrefix": "konflux/references-replacement/",
+        "groupName": "Konflux references replacement",
+        "group": {
+          "commitMessageTopic": "{{depName}} references",
+          "commitMessageExtra": "",
+          "commitBody": "konflux-vanguard is no longer updated for Tekton tasks that moved to\ntekton-catalog; replace the references with equivalent\nkonflux-ci/tekton-catalog references"
+        }
+      },
+      {
+        "matchPackageNames": [
+          "quay.io/konflux-ci/konflux-vanguard/task-rpms-signature-scan"
+        ],
+        "replacementName": "quay.io/konflux-ci/tekton-catalog/task-rpms-signature-scan"
+      },
+      {
+        "matchPackageNames": [
+          "quay.io/konflux-ci/buildah-task"
+        ],
+        "replacementName": "quay.io/konflux-ci/task-runner"
+      }
+    ],
+    "postUpgradeTasks": {
+      "commands": [
+        "pipeline-migration-tool migrate -f \"$RENOVATE_POST_UPGRADE_COMMAND_DATA_FILE\""
+      ],
+      "executionMode": "branch",
+      "dataFileTemplate": "[{{#each upgrades}}{\"depName\": \"{{{depName}}}\", \"currentValue\": \"{{{currentValue}}}\", \"currentDigest\": \"{{{currentDigest}}}\", \"newValue\": \"{{{newValue}}}\", \"newDigest\": \"{{{newDigest}}}\", \"packageFile\": \"{{{packageFile}}}\", \"parentDir\": \"{{{parentDir}}}\", \"depTypes\": [{{#each depTypes}}\"{{{this}}}\"{{#unless @last}},{{\/unless}}{{\/each}}]}{{#unless @last}},{{\/unless}}{{\/each}}]",
+      "fileFilters": [
+        "**/*.y*ml"
+      ]
+    }
+  },
+  "dockerfile": {
+    "packageRules": [
+      {
+        "matchPackageNames": [
+          "registry.access.redhat.com/rhel",
+          "registry.access.redhat.com/rhel-atomic",
+          "registry.access.redhat.com/rhel-init",
+          "registry.access.redhat.com/rhel-minimal",
+          "registry.access.redhat.com/rhceph/**",
+          "registry.access.redhat.com/rhgs3/**",
+          "registry.access.redhat.com/rhel7**",
+          "registry.access.redhat.com/rhel8/**",
+          "registry.access.redhat.com/rhel9/**",
+          "registry.access.redhat.com/rhscl/**",
+          "registry.access.redhat.com/ubi*{,/}**",
+          "registry.access.stage.redhat.com/rhel",
+          "registry.access.stage.redhat.com/rhel-atomic",
+          "registry.access.stage.redhat.com/rhel-init",
+          "registry.access.stage.redhat.com/rhel-minimal",
+          "registry.access.stage.redhat.com/rhceph/**",
+          "registry.access.stage.redhat.com/rhgs3/**",
+          "registry.access.stage.redhat.com/rhel7**",
+          "registry.access.stage.redhat.com/rhel8/**",
+          "registry.access.stage.redhat.com/rhel9/**",
+          "registry.access.stage.redhat.com/rhscl/**",
+          "registry.access.stage.redhat.com/ubi*{,/}**",
+          "redhat/**",
+          "registry.redhat.io/**",
+          "registry.stage.redhat.io/**"
+        ],
+        "versioning": "redhat"
+      }
+    ]
+  },
+  "rpm-lockfile": {
+    "lockFileMaintenance": {
+      "enabled": true,
+      "schedule": ["* 22-23,0-4 * * *"]
+    }
+  },
+  "lockFileMaintenance": {
+    "enabled": true,
+    "recreateWhen": "always",
+    "rebaseWhen": "behind-base-branch",
+    "branchTopic": "lock-file-maintenance",
+    "schedule": [
+      "* 22-23,0-4 * * *"
+    ]
+  },
+  "git-submodules": {
+    "enabled": true
+  },
+  "pre-commit": {
+    "enabled": true
+  },
+  "gomod": {
+    "postUpdateOptions": [
+      "gomodUpdateImportPaths",
+      "gomodTidy"
+    ]
+  },
+  "forkProcessing": "enabled",
+  "allowedCommands": [
+    "^rpm-lockfile-prototype rpms.in.yaml$",
+    "^pipeline-migration-tool migrate -f \"\\$RENOVATE_POST_UPGRADE_COMMAND_DATA_FILE\"$",
+    "^refresh-rpm-lockfiles -f \"\\$RENOVATE_POST_UPGRADE_COMMAND_DATA_FILE\"$",
+    "^update_artifacts_lockfile -f \"\\$RENOVATE_POST_UPGRADE_COMMAND_DATA_FILE\"$"
+  ],
+  "updateNotScheduled": false,
+  "dependencyDashboard": false,
+  "stopUpdatingLabel": "konflux-nudge"
+}
