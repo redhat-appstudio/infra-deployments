@@ -3,11 +3,11 @@
 # ci-operator/config/redhat-appstudio/infra-deployments/.
 #
 # - task-runner: oc, kubectl, jq, yq, git, skopeo, oras, buildah, … (bootstrap/preview)
-# - ubi10/go-toolset @ digest: Go 1.26.10 for konflux-ci conformance (go test)
+# - ubi10/go-toolset @ digest: Go 1.27.4 for konflux-ci conformance (go test)
 
-FROM registry.access.redhat.com/ubi10/go-toolset@sha256:557f358c83892a8b94fb72649a99e1c303a625d240547fb97a9cbc1620e808c0 AS go-toolset
+FROM registry.access.redhat.com/ubi10/go-toolset:1.27.4@sha256:0f96f84f0f01190e917e36448f3330727d50a7a7b0d7608ae38a3cc451a70108 AS go-toolset
 
-FROM quay.io/konflux-ci/task-runner@sha256:1abfe4e50d4e961d0fd9790202565f93ee650fe8dfc50932c94989acba10485f
+FROM quay.io/konflux-ci/task-runner:4.1.0@sha256:bdcb5a1eef159c0d7553252f5b4f2214301ad47a84242db5a4120059a218bb11
 
 USER 0
 

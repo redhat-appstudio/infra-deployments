@@ -10,7 +10,7 @@ a supported CI path.
 
 | File | Role |
 |------|------|
-| `Dockerfile` | Unified CI image (`konflux-overlay-install`): task-runner + Go 1.26.10 from ubi10/go-toolset |
+| `Dockerfile` | Unified CI image (`konflux-overlay-install`): task-runner + Go 1.27.4 from ubi10/go-toolset |
 | `ci-common.sh` | Shared cluster login (temp kubeconfig copy) and ephemeral git credentials |
 | `install.sh` | `hack/bootstrap-cluster.sh preview` (rd-dev), QE secrets, SprayProxy, `e2e-secrets` quay pull secret |
 | `run-e2e.sh` | Clone konflux-ci @ ref from `rings/ring-0/base/invariant/kustomization.yaml`; `prepare-conformance-env` + `test/e2e/run-e2e.sh` (OpenShift UWM metrics when applicable, proxy integration tests, conformance in `default-tenant`) |
