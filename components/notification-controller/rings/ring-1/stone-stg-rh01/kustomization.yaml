@@ -2,13 +2,3 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - ../base
-patches:
-  - path: patches/irsa-sa-annotation-patch.yaml
-    target:
-      kind: ServiceAccount
-      name: notification-controller-controller-manager
-  - path: patches/remove-aws-sns-es-patch.yaml
-  - path: patches/remove-static-aws-credentials-patch.yaml
-    target:
-      kind: Deployment
-      name: notification-controller-controller-manager
