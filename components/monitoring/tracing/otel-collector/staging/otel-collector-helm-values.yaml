@@ -4,6 +4,10 @@ config:
       traces_endpoint: "https://ingest.us1.signalfx.com/v2/trace/otlp"
       headers:
         "X-SF-Token": "${env:SIGNALFX_API_TOKEN}"
+    otlp_http/datadog:
+      traces_endpoint: "https://otlp.datadoghq.com/v1/traces"
+      headers:
+        dd-api-key: "${env:DD_API_KEY}"
     signalfx:
       endpoint: "https://api.signalfx.com/v2/traces"
       realm: "us1"
@@ -25,6 +29,11 @@ config:
     attributes/stage:
       actions:
         - key: deployment.environment
+          value: stage
+          action: insert
+    resource/stage:
+      attributes:
+        - key: deployment.environment.name
           value: stage
           action: insert
     batch: {}
@@ -96,11 +105,13 @@ config:
           - otlphttp/splunk
           - signalfx
           - otlp/tempo
+          - otlp_http/datadog
         processors:
           - memory_limiter
           - attributes/collector-info
           - batch
           - attributes/stage
+          - resource/stage
         receivers:
           - otlp
       traces/stage-mttb:
@@ -172,6 +183,11 @@ extraEnvs:
       secretKeyRef:
         name: "signalfx-api-key"
         key: konflux-tracing-stage
+  - name: DD_API_KEY
+    valueFrom:
+      secretKeyRef:
+        name: datadog-api-key
+        key: api-key
 image:
   repository: quay.io/konflux-ci/opentelemetry-collector-k8s
   pullPolicy: Always
