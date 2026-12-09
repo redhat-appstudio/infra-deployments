@@ -55,9 +55,14 @@ This skill owns **Risk Assessment quality only**.
 
 ## Component ref / image bumps
 
-Opaque bumps (e.g. `?ref=` / `newTag` SHA changes under `components/*/`) look tiny in the infra-deployments diff. **Risk is in the upstream changelog**, not the YAML line count.
+Opaque bumps (e.g. `?ref=` / `newTag` SHA changes, or CatalogSource index `image:` digest bumps, under `components/*/`) look tiny in the infra-deployments diff. **Risk is in the upstream changelog**, not the YAML line count.
 
-1. Read Included PRs / Changelog on the PR body (or compare old→new upstream SHAs).
+1. **Find the upstream changelog.**
+   - **Pipeline-service index bumps** (diff touches `components/pipeline-service/base/catalogsource.yaml` or `subscription.yaml`): the [`pipeline-service-changelog` workflow](../.github/workflows/pipeline-service-changelog.yaml) posts a **Pipelines Index Changelog** PR comment identified by the permanent marker `<!-- pipeline-service-changelog-comment -->`.
+     - Check the run for this PR with `gh run list --workflow pipeline-service-changelog.yaml` (or `gh pr checks <PR>`). **If the run is still in progress, wait for it to complete** (`gh run watch <run-id>`) before looking for the comment — a review written before the comment posts risks rating the bump on missing evidence. If the run appears stuck, proceed as before and note that the changelog was unavailable.
+     - Once the run completes, read the marker comment (e.g. `gh api repos/<repo>/issues/<PR>/comments --jq '.[] | select(.body | contains("pipeline-service-changelog-comment")) | .body'`) and use its old→new component changes as the upstream changelog for the steps below.
+     - **If the run completed but no marker comment was posted** (or the comment reports that generation failed), proceed as before: read Included PRs / Changelog on the PR body (or compare the old/new index images via upstream release notes) and note in the review that the Pipelines Index changelog was unavailable.
+   - Other bumps: read Included PRs / Changelog on the PR body (or compare old→new upstream SHAs).
 2. Rank the *highest*-risk upstream change using the rubric (not the average). Signals that raise level:
    - RBAC / ClusterRole / `bind` / impersonation
    - Auth, TLS/CA, secrets, admission, CRDs, operators
