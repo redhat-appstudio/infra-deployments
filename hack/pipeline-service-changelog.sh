@@ -12,6 +12,9 @@
 # image refs from git, run the tool, format its JSON as markdown, and
 # upsert a pull request comment identified by a permanent HTML marker.
 #
+# Only the components named in COMPONENT_FILTER get per-component sections;
+# every other component change is summarized in a single note.
+#
 # Beyond bash and coreutils this needs git, jq, yq (mikefarah/yq v4) and
 # gh in PATH; all are preinstalled on GitHub-hosted runners.
 #
@@ -41,6 +44,18 @@ MARKER="<!-- pipeline-service-changelog-comment -->"
 # The GitHub compare API returns at most 250 commits; beyond that the
 # commit list is incomplete and the comment must say so.
 COMMIT_MAX_FROM_COMPARE=250
+# Only these components get a per-component changelog section (osp_index_info
+# keys its changes map by upstream git repo, so the list uses those keys):
+# pipelines-as-code -> openshift-pipelines/pipelines-as-code,
+# tekton-chains -> tektoncd/chains, tekton-operator -> tektoncd/operator,
+# tekton-pipelines -> tektoncd/pipeline, tekton-pruner -> tektoncd/pruner,
+# tekton-results -> tektoncd/results. Changes to any other component in the
+# index are aggregated into a single "not shown" note at the end of the
+# comment so the delta is never silently hidden.
+# tektoncd/pipelines-as-code does not match anything in the currently pinned
+# osp_index_info (PAC is keyed as openshift-pipelines/pipelines-as-code there);
+# it is kept as an alias in case upstream re-keys the repo.
+COMPONENT_FILTER="${COMPONENT_FILTER:-openshift-pipelines/pipelines-as-code tektoncd/chains tektoncd/operator tektoncd/pipeline tektoncd/pipelines-as-code tektoncd/pruner tektoncd/results}"
 
 log() { echo "[pipeline-service-changelog] $*" >&2; }
 die() { log "ERROR: $*"; exit 1; }
@@ -81,6 +96,18 @@ image_ref_ok() {
 
 sha_ok() {
     [[ "$1" =~ ^[0-9a-f]{40}$ ]]
+}
+
+listed_component() {
+    # Succeed when $1 — an osp_index_info changes key, i.e. an upstream git
+    # repo like "tektoncd/pipeline" — is listed in COMPONENT_FILTER.
+    local entry
+    for entry in $COMPONENT_FILTER; do
+        if [[ "$1" == "$entry" ]]; then
+            return 0
+        fi
+    done
+    return 1
 }
 
 short_ref() {
@@ -194,14 +221,25 @@ write_commit_details() {
     local ahead_by
     ahead_by=$(jq -r '.ahead_by // 0' "$compare_file")
 
-    # First line of each commit message, filtered to conventional feat/fix
-    # subjects (same rule as the operator-changelog comment).
-    local subjects
-    subjects=$(jq -r '[.commits[].commit.message | split("\n")[0]][]' "$compare_file" \
-        | grep -E '^(feat|fix)(\([^)]+\))?!?: ' || true)
+    # First line of each commit message paired with its SHA, filtered to
+    # conventional feat/fix subjects (same rule as the operator-changelog
+    # comment). Fields are separated by the ASCII unit separator so that
+    # empty values survive the read (a tab would collapse them).
+    local commits
+    commits=$(jq -r '
+        [.commits[]
+            | select(.commit.message | split("\n")[0] | test("^(feat|fix)(\\([^)]+\\))?!?: "))
+            | [(.commit.message | split("\n")[0]), .sha]
+            | join("\u001f")][]' "$compare_file" || true)
 
-    if [[ -n "$subjects" ]]; then
-        printf '%s\n' "$subjects" | sed 's/^/- /'
+    if [[ -n "$commits" ]]; then
+        local base_url="https://github.com/$git_repo"
+        while IFS=$'\x1f' read -r subject sha; do
+            # One bullet per commit with a short-SHA link to the commit:
+            # - <commit message> ([<short-sha>](<link to commit>))
+            printf -- '- %s ([%s](%s/commit/%s))\n' \
+                "$subject" "${sha:0:12}" "$base_url" "$sha"
+        done <<< "$commits"
         if (( ahead_by >= COMMIT_MAX_FROM_COMPARE )); then
             printf '\n_Showing the first %d commits only; results may be incomplete._\n' \
                 "$COMMIT_MAX_FROM_COMPARE"
@@ -264,18 +302,42 @@ write_repo_section() {
         if ! change_count=$(jq -r '.changes | length' "$CHANGELOG_JSON" 2>/dev/null); then
             die "could not parse osp_index_info output in $CHANGELOG_JSON"
         fi
+
+        # Split the delta by COMPONENT_FILTER: listed components get a
+        # per-component section below; everything else is only named in a
+        # single "not shown" note. Reasons repos can appear between two
+        # index images include new/retired operands.
+        skipped_repos=""
+        listed_changes=0
+        while read -r changed_repo; do
+            [[ -n "$changed_repo" ]] || continue
+            if listed_component "$changed_repo"; then
+                listed_changes=$((listed_changes + 1))
+            else
+                skipped_repos+="${skipped_repos:+, }$changed_repo"
+            fi
+        done < <(jq -r '.changes | keys[]' "$CHANGELOG_JSON")
+
         if [[ "$change_count" -eq 0 ]]; then
             printf '_No upstream component changes detected between the two index images._\n'
         else
+            if (( listed_changes == 0 )); then
+                printf '_None of the tracked components (%s) changed between the two index images._\n' \
+                    "${COMPONENT_FILTER// /, }"
+            fi
             # Fields are separated by the ASCII unit separator so that empty
             # values survive the read (a tab would collapse them).
             while IFS=$'\x1f' read -r git_repo image old_sha new_sha; do
+                listed_component "$git_repo" || continue
                 write_repo_section "$git_repo" "$image" "$old_sha" "$new_sha"
             done < <(jq -r '
                 .changes | to_entries | sort_by(.key)[] |
                 [.key, (.value.image // ""),
                  (.value.old_sha // ""), (.value.new_sha // "")] |
                 join("\u001f")' "$CHANGELOG_JSON")
+            if [[ -n "$skipped_repos" ]]; then
+                printf '\n_Not shown (outside the tracked component list): %s._\n' "$skipped_repos"
+            fi
         fi
     else
         printf 'The catalog index image is unchanged; this pull request changes image overrides in the Subscription:\n\n'
