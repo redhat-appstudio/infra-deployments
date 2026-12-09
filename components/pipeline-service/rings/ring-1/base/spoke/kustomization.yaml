@@ -25,13 +25,12 @@ patches:
       - op: replace
         path: /spec/data/0/remoteRef/key
         value: PLACEHOLDER_SPOKE_CHAINS_SIGNING_KEY
-  - target: {kind: ExternalSecret, name: tekton-results-database}
-    patch: |-
-      - op: replace
-        path: /spec/dataFrom/0/extract/key
-        value: PLACEHOLDER_SPOKE_RESULTS_DATABASE
-  - target: {kind: ExternalSecret, name: tekton-results-s3}
-    patch: |-
-      - op: replace
-        path: /spec/dataFrom/0/extract/key
-        value: PLACEHOLDER_SPOKE_RESULTS_S3
+  - target:
+      kind: TektonConfig
+      name: config
+    path: patches/tekton-results-db-config-patch.yaml
+  - target:
+      kind: ExternalSecret
+      name: tekton-results-database
+      namespace: openshift-pipelines
+    path: patches/tekton-results-db-es-ca-patch.yaml
