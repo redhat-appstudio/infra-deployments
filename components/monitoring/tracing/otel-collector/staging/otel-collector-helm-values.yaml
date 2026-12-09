@@ -36,6 +36,10 @@ config:
         - key: deployment.environment.name
           value: stage
           action: insert
+        - key: k8s.cluster.name
+          # The ApplicationSet appends the normalized cluster name to the Helm release prefix.
+          value: &clusterName '{{ trimPrefix "tracing-workload-otel-collector-" .Release.Name }}'
+          action: insert
     batch: {}
     # If set to null, will be overridden with values based on k8s resource limits
     memory_limiter:
@@ -49,8 +53,8 @@ config:
           action: insert
           value: ${env:HOSTNAME}
         - key: collector.clustername
-          action: insert
-          value: staging
+          action: upsert
+          value: *clusterName
     filter/mttb:
       error_mode: ignore
       traces:
