@@ -1,6 +1,14 @@
 queueName: pipelines-queue
+multiKueueOverride: false
 cel:
   expressions:
+    # Route build PipelineRuns to the spokes without changing submitted manifests.
+    - |
+        has(pipelineRun.metadata.labels) &&
+        'pipelines.appstudio.openshift.io/type' in pipelineRun.metadata.labels &&
+        pipelineRun.metadata.labels['pipelines.appstudio.openshift.io/type'] == 'build' ?
+        [multiKueue('spoke-pipelines-queue')] : []
+
     # Set resource requests for multi platform pipelines
     - |
         has(pipelineRun.spec.params) &&
