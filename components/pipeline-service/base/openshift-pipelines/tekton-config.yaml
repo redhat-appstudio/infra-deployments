@@ -539,6 +539,10 @@ spec:
                     requests:
                       cpu: 5m
                       memory: 64Mi
+    # The Results API serves HTTPS only. The operator's default route
+    # termination (edge) forwards plain HTTP to the HTTPS backend and breaks
+    # the route, so terminate TLS at the router and re-encrypt instead.
+    route_tls_termination: reencrypt
   targetNamespace: openshift-pipelines
   tektonpruner:
     disabled: true
