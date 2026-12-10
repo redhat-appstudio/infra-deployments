@@ -1,0 +1,106 @@
+name: Pipeline Service Changelog
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+    paths:
+      - 'components/pipeline-service/base/subscription.yaml'
+      - 'components/pipeline-service/base/catalogsource.yaml'
+
+jobs:
+  changelog:
+    name: Pipeline Service Changelog
+    runs-on: ubuntu-latest
+    concurrency:
+      group: pipeline-service-changelog-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    permissions:
+      pull-requests: write
+      contents: read
+    steps:
+      # Check out the BASE branch with full history.
+      # fetch-depth: 0 is required so git merge-base and git show work.
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # hash v7
+        with:
+          fetch-depth: 0
+
+      # Snapshot the script from the trusted base checkout before the
+      # workspace switches to the PR merge ref. Running hack/ after the
+      # switch would execute PR-provided code with PR-write credentials.
+      - name: Snapshot changelog script
+        run: cp hack/pipeline-service-changelog.sh /tmp/pipeline-service-changelog.sh
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+
+      # Switch the workspace to the PR merge ref so the script reads the
+      # pull request's catalogsource.yaml and subscription.yaml.
+      - name: Checkout PR merge ref
+        id: fetch-merge
+        continue-on-error: true
+        run: |
+          git fetch origin refs/pull/${{ github.event.pull_request.number }}/merge
+          git checkout FETCH_HEAD
+
+      - name: Warn about required PR rebase
+        if: ${{ always() && steps.fetch-merge.outcome == 'failure' }}
+        run: |
+          echo "ERROR: This PR has merge conflicts; please rebase before the changelog can be generated."
+          exit 1
+
+      # osp_index_info is maintained by the OpenShift Pipelines team. The
+      # repository is public and the clone is unauthenticated, pinned to a
+      # reviewed commit; bump the SHA deliberately after reviewing
+      # upstream changes. The tool is passed no secrets and no GitHub
+      # token.
+      - name: Clone tekshift-team-automation (pinned)
+        run: |
+          git clone https://github.com/openshift-pipelines/tekshift-team-automation /tmp/tekshift-team-automation
+          git -C /tmp/tekshift-team-automation checkout c2a7c362f4a4fd9b45c1bff90e5706496f036626
+
+      - name: Generate changelog comment
+        if: steps.fetch-merge.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          OSP_INDEX_INFO: /tmp/tekshift-team-automation/osp_index_info/main.py
+          OUTPUT_DIR: ${{ runner.temp }}/changelog-output
+        run: bash /tmp/pipeline-service-changelog.sh
+
+      # Explain a red X on the pull request itself. The note upserts the
+      # same marker comment, so the next successful run replaces it with a
+      # real changelog.
+      - name: Post failure note
+        if: ${{ failure() && steps.fetch-merge.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          MARKER="<!-- pipeline-service-changelog-comment -->"
+          RUN_URL="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          {
+            echo "$MARKER"
+            echo
+            echo "### Pipelines Index Changelog"
+            echo
+            echo "Changelog generation failed; see the [run logs](${RUN_URL})."
+          } > /tmp/changelog-failure-note.md
+          ID=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" --paginate \
+            --jq ".[] | select(.body | contains(\"$MARKER\")) | .id" | head -n 1 || true)
+          if [ -n "$ID" ]; then
+            gh api --method PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$ID" \
+              -f body=@/tmp/changelog-failure-note.md
+          else
+            gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body-file /tmp/changelog-failure-note.md
+          fi
+
+      - name: Upload changelog artifacts
+        if: ${{ always() && steps.fetch-merge.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: pipeline-service-changelog
+          path: ${{ runner.temp }}/changelog-output/
+          if-no-files-found: ignore
