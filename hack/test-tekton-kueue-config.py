@@ -187,6 +187,10 @@ _SHA_TITLE = "pipelinesascode.tekton.dev/sha-title"
 _GIT_TITLE = "kueue.konflux-ci.dev/git-title"
 _SOURCE_BRANCH = "pipelinesascode.tekton.dev/source-branch"
 _TARGET_BRANCH = "pipelinesascode.tekton.dev/branch"
+_SOURCE_REPO_URL = "pipelinesascode.tekton.dev/source-repo-url"
+_REPO_URL = "pipelinesascode.tekton.dev/repo-url"
+_UPSTREAM_REPO = "https://github.com/owner/repo"
+_FORK_REPO = "https://github.com/fork-owner/repo"
 
 
 def _cve_pipelinerun(description, priority, event_label, annotations=None, extra_labels=None):
@@ -1491,6 +1495,62 @@ PIPELINERUN_DEFINITIONS: Dict[str, PipelineRunTestData] = {
         (_PAC_EVENT, "push"),
         {_SHA_TITLE: "fix CVE-2024-123\n"},
     ),
+    # GitHub merge-queue builds are labeled push. Integration Service treats
+    # source-branch as pre-merge after removing one leading refs/heads/.
+    "cve_merge_queue_push": _cve_pipelinerun(
+        "merge-queue push whose sha-title contains a CVE id stays pre-merge",
+        "konflux-pre-merge-cve-build",
+        (_PAC_EVENT, "push"),
+        {
+            _SHA_TITLE: "fix CVE-2024-12345\n",
+            _SOURCE_BRANCH: "gh-readonly-queue/main/pr-2987-bda9b312bf224a6b5fb1e7ed6ae76dd9e6b1b75b",
+        },
+    ),
+    "merge_queue_push_plain": _cve_pipelinerun(
+        "merge-queue push without a CVE id stays an ordinary pre-merge build",
+        "konflux-pre-merge-build",
+        (_PAC_EVENT, "push"),
+        {
+            _SHA_TITLE: "merge queue",
+            _SOURCE_BRANCH: "gh-readonly-queue/main/pr-2987-bda9b312bf224a6b5fb1e7ed6ae76dd9e6b1b75b",
+        },
+    ),
+    "cve_merge_queue_push_refs_heads": _cve_pipelinerun(
+        "refs/heads merge-queue push whose sha-title contains a CVE id stays pre-merge",
+        "konflux-pre-merge-cve-build",
+        (_PAC_EVENT, "push"),
+        {
+            _SHA_TITLE: "fix CVE-2024-12345\n",
+            _SOURCE_BRANCH: "refs/heads/gh-readonly-queue/main/pr-7-54e7d2bfec0e0570915f5770c890407c714e6139",
+        },
+    ),
+    "merge_queue_push_refs_heads_plain": _cve_pipelinerun(
+        "refs/heads merge-queue push without a CVE id stays an ordinary pre-merge build",
+        "konflux-pre-merge-build",
+        (_PAC_EVENT, "push"),
+        {
+            _SHA_TITLE: "merge queue",
+            _SOURCE_BRANCH: "refs/heads/gh-readonly-queue/main/pr-7-54e7d2bfec0e0570915f5770c890407c714e6139",
+        },
+    ),
+    "cve_push_refs_heads_main": _cve_pipelinerun(
+        "push of refs/heads/main whose sha-title contains a CVE id stays post-merge",
+        "konflux-post-merge-cve-build",
+        (_PAC_EVENT, "push"),
+        {
+            _SHA_TITLE: "fix CVE-2024-12345\n",
+            _SOURCE_BRANCH: "refs/heads/main",
+        },
+    ),
+    "push_main_plain": _cve_pipelinerun(
+        "push of main without a CVE id stays a normal post-merge build",
+        "konflux-post-merge-build",
+        (_PAC_EVENT, "push"),
+        {
+            _SHA_TITLE: "update readme",
+            _SOURCE_BRANCH: "main",
+        },
+    ),
     "cve_merge_request_sha_title": _cve_pipelinerun(
         "GitLab merge request sha-title contains a CVE id",
         "konflux-pre-merge-cve-build",
@@ -1503,56 +1563,128 @@ PIPELINERUN_DEFINITIONS: Dict[str, PipelineRunTestData] = {
         (_PAC_EVENT, "retest-comment"),
         {_SHA_TITLE: "fix CVE-2024-12345\n"},
     ),
+    # PaC sets source-repo-url from the head repository. A pushed-commit comment
+    # uses the target repository for both URLs. A fork pull request does not.
     "cve_commit_retest_sha_title": _cve_pipelinerun(
-        "retest comment on a pushed commit with a CVE id is a post-merge build",
+        "retest on a pushed commit with a CVE id is a post-merge build",
         "konflux-post-merge-cve-build",
         (_PAC_EVENT, "retest-comment"),
         {
             _SHA_TITLE: "fix CVE-2024-12345\n",
             _SOURCE_BRANCH: "main",
             _TARGET_BRANCH: "refs/heads/main",
+            _SOURCE_REPO_URL: _UPSTREAM_REPO,
+            _REPO_URL: _UPSTREAM_REPO,
+        },
+        {"pipelinesascode.tekton.dev/pull-request": "42"},
+    ),
+    "commit_retest_plain": _cve_pipelinerun(
+        "retest on a pushed commit without a CVE id is a normal post-merge build",
+        "konflux-post-merge-build",
+        (_PAC_EVENT, "retest-comment"),
+        {
+            _SHA_TITLE: "rerun build",
+            _SOURCE_BRANCH: "main",
+            _TARGET_BRANCH: "refs/heads/main",
+            _SOURCE_REPO_URL: _UPSTREAM_REPO,
+            _REPO_URL: _UPSTREAM_REPO,
+        },
+        {"pipelinesascode.tekton.dev/pull-request": "42"},
+    ),
+    "cve_fork_retest_same_branch": _cve_pipelinerun(
+        "fork pull request retest with the target branch name and a CVE id stays pre-merge",
+        "konflux-pre-merge-cve-build",
+        (_PAC_EVENT, "retest-comment"),
+        {
+            _SHA_TITLE: "fix CVE-2024-12345\n",
+            _SOURCE_BRANCH: "main",
+            _TARGET_BRANCH: "main",
+            _SOURCE_REPO_URL: _FORK_REPO,
+            _REPO_URL: _UPSTREAM_REPO,
+        },
+        {"pipelinesascode.tekton.dev/pull-request": "42"},
+    ),
+    "fork_retest_same_branch_plain": _cve_pipelinerun(
+        "fork pull request retest with the target branch name and no CVE id stays pre-merge",
+        "konflux-pre-merge-build",
+        (_PAC_EVENT, "retest-comment"),
+        {
+            _SHA_TITLE: "rerun build",
+            _SOURCE_BRANCH: "main",
+            _TARGET_BRANCH: "main",
+            _SOURCE_REPO_URL: _FORK_REPO,
+            _REPO_URL: _UPSTREAM_REPO,
+        },
+        {"pipelinesascode.tekton.dev/pull-request": "42"},
+    ),
+    "cve_retest_same_branch_ambiguous": _cve_pipelinerun(
+        "retest with equal branch names and no repository URLs stays pre-merge",
+        "konflux-pre-merge-cve-build",
+        (_PAC_EVENT, "retest-comment"),
+        {
+            _SHA_TITLE: "fix CVE-2024-12345\n",
+            _SOURCE_BRANCH: "main",
+            _TARGET_BRANCH: "main",
         },
     ),
-    # The same comment event is a pushed commit when source and target branches
-    # match after a leading refs/heads/ is removed, and a pull request otherwise.
+    "retest_same_branch_ambiguous_plain": _cve_pipelinerun(
+        "retest with equal branch names, no repository URLs, and no CVE id stays pre-merge",
+        "konflux-pre-merge-build",
+        (_PAC_EVENT, "retest-comment"),
+        {
+            _SHA_TITLE: "rerun build",
+            _SOURCE_BRANCH: "main",
+            _TARGET_BRANCH: "main",
+        },
+    ),
     "cve_commit_comment_sha_title": _cve_pipelinerun(
-        "commit comment with matching branches and a CVE id is a post-merge build",
+        "test comment on a pushed commit with a CVE id is a post-merge build",
         "konflux-post-merge-cve-build",
         (_PAC_EVENT, "test-comment"),
         {
             _SHA_TITLE: "fix CVE-2024-12345\n",
             _SOURCE_BRANCH: "main",
             _TARGET_BRANCH: "refs/heads/main",
+            _SOURCE_REPO_URL: _UPSTREAM_REPO,
+            _REPO_URL: _UPSTREAM_REPO,
         },
         {"pipelinesascode.tekton.dev/pull-request": "42"},
     ),
     "cve_pr_comment_sha_title": _cve_pipelinerun(
-        "pull request comment with the same event value and a CVE id stays pre-merge",
+        "pull request comment with a different source branch and a CVE id stays pre-merge",
         "konflux-pre-merge-cve-build",
         (_PAC_EVENT, "test-comment"),
         {
             _SHA_TITLE: "fix CVE-2024-12345\n",
             _SOURCE_BRANCH: "feature",
             _TARGET_BRANCH: "main",
+            _SOURCE_REPO_URL: _UPSTREAM_REPO,
+            _REPO_URL: _UPSTREAM_REPO,
         },
         {"pipelinesascode.tekton.dev/pull-request": "42"},
     ),
     "commit_comment_plain": _cve_pipelinerun(
-        "commit comment with matching branches and no CVE id is a normal post-merge build",
+        "test comment on a pushed commit without a CVE id is a normal post-merge build",
         "konflux-post-merge-build",
         (_PAC_EVENT, "test-comment"),
         {
+            _SHA_TITLE: "rerun build",
             _SOURCE_BRANCH: "main",
             _TARGET_BRANCH: "refs/heads/main",
+            _SOURCE_REPO_URL: _UPSTREAM_REPO,
+            _REPO_URL: _UPSTREAM_REPO,
         },
     ),
     "pr_comment_plain": _cve_pipelinerun(
-        "pull request comment with the same event value and no CVE id stays pre-merge",
+        "pull request comment with a different source branch and no CVE id stays pre-merge",
         "konflux-pre-merge-build",
         (_PAC_EVENT, "test-comment"),
         {
+            _SHA_TITLE: "rerun build",
             _SOURCE_BRANCH: "feature",
             _TARGET_BRANCH: "main",
+            _SOURCE_REPO_URL: _UPSTREAM_REPO,
+            _REPO_URL: _UPSTREAM_REPO,
         },
     ),
     "cve_ok_to_test_matching_branches": _cve_pipelinerun(
@@ -2599,6 +2731,21 @@ for _config_key in _CVE_RING2_CONFIGS:
             "pipelinerun_key": _case,
             "config_key": _config_key,
         }
+# Merge-queue pushes stay pre-merge. A branch that is only refs/heads/main stays post-merge.
+_CVE_MERGE_QUEUE_CASES = (
+    "cve_merge_queue_push",
+    "merge_queue_push_plain",
+    "cve_merge_queue_push_refs_heads",
+    "merge_queue_push_refs_heads_plain",
+    "cve_push_refs_heads_main",
+    "push_main_plain",
+)
+for _config_key in _CVE_RING2_CONFIGS:
+    for _case in _CVE_MERGE_QUEUE_CASES:
+        TEST_COMBINATIONS[f"{_case}__{_config_key}"] = {
+            "pipelinerun_key": _case,
+            "config_key": _config_key,
+        }
 # kflux-ocp-p01 classifies retest comments only. The other comment events
 # stay on the overlays that already listed them.
 _CVE_COMMENT_CONFIGS = tuple(
@@ -2617,11 +2764,16 @@ for _config_key in _CVE_COMMENT_CONFIGS:
             "pipelinerun_key": _case,
             "config_key": _config_key,
         }
-# A retest with no branch annotations stays pre-merge. A retest whose branches
-# match is a pushed commit. Both run on every ring-2 overlay, including OCP.
+# Retest comments run on every ring-2 overlay, including OCP. Equal branch
+# names are post-merge only when source-repo-url matches repo-url.
 _CVE_RETEST_CASES = (
     "cve_retest_comment_sha_title",
     "cve_commit_retest_sha_title",
+    "commit_retest_plain",
+    "cve_fork_retest_same_branch",
+    "fork_retest_same_branch_plain",
+    "cve_retest_same_branch_ambiguous",
+    "retest_same_branch_ambiguous_plain",
 )
 for _config_key in _CVE_RING2_CONFIGS:
     for _case in _CVE_RETEST_CASES:
