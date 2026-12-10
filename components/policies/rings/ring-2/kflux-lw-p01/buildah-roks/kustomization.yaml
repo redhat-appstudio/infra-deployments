@@ -4,10 +4,11 @@ resources:
 - buildah-roks-seccomp-and-caps-cp.yaml
 - buildah-roks-scc.yaml
 - buildah-roks-scc-clusterrole.yaml
-- buildah-roks-scc-clusterrolebinding.yaml
-# Grants the ROKS SCC to the per-component build service accounts instead of the Tekton
-# controller. Step 1 of the rollout; the clusterrolebinding above is removed in a follow-up
-# once builds are confirmed to keep using the SCC through their own service account.
+# Grants the ROKS SCC to the per-component build service accounts, sourced from the
+# build-service managed konflux-pipelines-runner-bindings RoleBinding. The SCC must not be
+# granted to the Tekton controller: SCC admission considers the pod creator, so a controller
+# grant makes this RunAsAny SCC apply to every Tekton pod on the cluster and breaks tasks that
+# set runAsNonRoot (no numeric UID to verify).
 - build-pipeline-roks-scc-gp.yaml
 # Lets the Kyverno background controller create the RoleBindings generated above.
 - kyverno-bind-roks-scc-rbac.yaml
