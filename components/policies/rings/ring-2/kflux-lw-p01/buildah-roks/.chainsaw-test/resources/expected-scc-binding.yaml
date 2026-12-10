@@ -1,0 +1,13 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: build-pipeline-roks-scc
+  namespace: ($namespace)
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: appstudio-pipelines-scc-roks-use
+subjects:
+- kind: ServiceAccount
+  name: build-pipeline-demo
+  namespace: ($namespace)
