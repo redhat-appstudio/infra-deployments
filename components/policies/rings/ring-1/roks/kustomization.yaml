@@ -6,14 +6,9 @@ resources:
 - buildah-roks-scc.yaml
 - buildah-roks-scc-clusterrole.yaml
 - buildah-roks-scc-clusterrolebinding.yaml
-# Grants the ROKS SCC to the per-component build service accounts instead of the Tekton
-# controller. Step 1 of the rollout; the clusterrolebinding above is removed in a follow-up
-# once builds are confirmed to keep using the SCC through their own service account.
-- build-pipeline-roks-scc-gp.yaml
-# Lets the Kyverno background controller create the RoleBindings generated above.
-- kyverno-bind-roks-scc-rbac.yaml
-# Keeps konflux-pipelines-runner-bindings under build-service control: the SCC grant above
-# is derived from its subjects.
+# Kept after the policy revert: it keeps konflux-pipelines-runner-bindings under
+# build-service control while the generated grants are pruned, so no tenant can
+# forge a subject in that window. Removed in a follow-up once the generator is gone.
 - protect-build-runner-binding-vap.yaml
 
 patches:
