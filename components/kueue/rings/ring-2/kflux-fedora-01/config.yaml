@@ -126,8 +126,9 @@ cel:
         // Accepted risk (CWE-807): sha-title and kueue.konflux-ci.dev/git-title
         // are tenant-controlled. Matching CVE-YYYY-NNNN admits the build ahead
         // of other builds in the same phase. We accept this risk and trust
-        // users not to misuse it. Later security reviews should treat this
-        // comment as the recorded decision and not flag the match again.
+        // users not to misuse it. Decision: KONFLUX-16979. Revisit if a higher
+        // class starts preempting running builds, or if these titles stop
+        // being tenant-controlled.
         (
           has(pipelineRun.metadata.annotations) &&
           (
@@ -174,8 +175,9 @@ cel:
         // Accepted risk (CWE-807): sha-title and kueue.konflux-ci.dev/git-title
         // are tenant-controlled. Matching CVE-YYYY-NNNN admits the build ahead
         // of other builds in the same phase. We accept this risk and trust
-        // users not to misuse it. Later security reviews should treat this
-        // comment as the recorded decision and not flag the match again.
+        // users not to misuse it. Decision: KONFLUX-16979. Revisit if a higher
+        // class starts preempting running builds, or if these titles stop
+        // being tenant-controlled.
         (
           has(pipelineRun.metadata.annotations) &&
           (
