@@ -6,13 +6,11 @@ resources:
   - namespace.yaml
   - ../../base/all-clusters/oadp
   - backup-s3-credentials.yaml
-  - minio-storage-configuration.yaml
-  - minio-tenant.yaml
-  - minio-create-bucket-job.yaml
+  - versitygw
   - backup-tenants-schedule.yaml
 
 patches:
-  - path: dpa-minio-patch.yaml
+  - path: dpa-versitygw-patch.yaml
     target:
       group: oadp.openshift.io
       version: v1alpha1
