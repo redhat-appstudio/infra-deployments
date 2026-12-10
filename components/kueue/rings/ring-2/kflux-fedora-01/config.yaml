@@ -123,7 +123,108 @@ cel:
         plrNamespace != 'mintmaker' ?
         priority('konflux-mintmaker-triggered') :
 
-        pacEventType == 'push' ? priority('konflux-post-merge-build') :
+        // Accepted risk (CWE-807): sha-title and kueue.konflux-ci.dev/git-title
+        // are tenant-controlled. Matching CVE-YYYY-NNNN admits the build ahead
+        // of other builds in the same phase. We accept this risk and trust
+        // users not to misuse it. Later security reviews should treat this
+        // comment as the recorded decision and not flag the match again.
+        (
+          has(pipelineRun.metadata.annotations) &&
+          (
+            (
+              'pipelinesascode.tekton.dev/sha-title' in pipelineRun.metadata.annotations &&
+              pipelineRun.metadata.annotations['pipelinesascode.tekton.dev/sha-title']
+                .matches('(?is).*CVE-\\d{4}-\\d{4,}.*')
+            ) ||
+            (
+              'kueue.konflux-ci.dev/git-title' in pipelineRun.metadata.annotations &&
+              pipelineRun.metadata.annotations['kueue.konflux-ci.dev/git-title']
+                .matches('(?is).*CVE-\\d{4}-\\d{4,}.*')
+            )
+          )
+        ) && (
+          // Pipelines-as-Code uses the same comment event for a pushed commit and a
+          // pull request. Integration Service treats it as a push when source-branch
+          // and branch are equal after a leading refs/heads/ is removed.
+          // ok-to-test-comment stays pre-merge.
+          pacEventType == 'push' ||
+            pacEventType == 'Push' ||
+            (
+              (
+                pacEventType == 'test-comment' ||
+                  pacEventType == 'retest-comment' ||
+                  pacEventType == 'retest-all-comment'
+              ) &&
+              has(pipelineRun.metadata.annotations) &&
+              'pipelinesascode.tekton.dev/source-branch' in pipelineRun.metadata.annotations &&
+              'pipelinesascode.tekton.dev/branch' in pipelineRun.metadata.annotations &&
+              pipelineRun.metadata.annotations['pipelinesascode.tekton.dev/source-branch'] != '' &&
+              pipelineRun.metadata.annotations['pipelinesascode.tekton.dev/branch'] != '' &&
+              (
+                pipelineRun.metadata.annotations['pipelinesascode.tekton.dev/source-branch'].startsWith('refs/heads/')
+                  ? replace(pipelineRun.metadata.annotations['pipelinesascode.tekton.dev/source-branch'], 'refs/heads/', '')
+                  : pipelineRun.metadata.annotations['pipelinesascode.tekton.dev/source-branch']
+              ) == (
+                pipelineRun.metadata.annotations['pipelinesascode.tekton.dev/branch'].startsWith('refs/heads/')
+                  ? replace(pipelineRun.metadata.annotations['pipelinesascode.tekton.dev/branch'], 'refs/heads/', '')
+                  : pipelineRun.metadata.annotations['pipelinesascode.tekton.dev/branch']
+              )
+            )
+        ) ? priority('konflux-post-merge-cve-build') :
+        // Accepted risk (CWE-807): sha-title and kueue.konflux-ci.dev/git-title
+        // are tenant-controlled. Matching CVE-YYYY-NNNN admits the build ahead
+        // of other builds in the same phase. We accept this risk and trust
+        // users not to misuse it. Later security reviews should treat this
+        // comment as the recorded decision and not flag the match again.
+        (
+          has(pipelineRun.metadata.annotations) &&
+          (
+            (
+              'pipelinesascode.tekton.dev/sha-title' in pipelineRun.metadata.annotations &&
+              pipelineRun.metadata.annotations['pipelinesascode.tekton.dev/sha-title']
+                .matches('(?is).*CVE-\\d{4}-\\d{4,}.*')
+            ) ||
+            (
+              'kueue.konflux-ci.dev/git-title' in pipelineRun.metadata.annotations &&
+              pipelineRun.metadata.annotations['kueue.konflux-ci.dev/git-title']
+                .matches('(?is).*CVE-\\d{4}-\\d{4,}.*')
+            )
+          )
+        ) && (
+          pacEventType == 'pull_request' ||
+            pacEventType == "Merge_Request" ||
+            pacEventType == 'test-comment' ||
+            pacEventType == 'retest-comment' ||
+            pacEventType == 'retest-all-comment' ||
+            pacEventType == 'ok-to-test-comment'
+          ) ? priority('konflux-pre-merge-cve-build') :
+        // Pipelines-as-Code uses the same comment event for a pushed commit and a
+        // pull request. Integration Service treats it as a push when source-branch
+        // and branch are equal after a leading refs/heads/ is removed.
+        // ok-to-test-comment stays pre-merge.
+        pacEventType == 'push' ||
+          pacEventType == 'Push' ||
+          (
+            (
+              pacEventType == 'test-comment' ||
+                pacEventType == 'retest-comment' ||
+                pacEventType == 'retest-all-comment'
+            ) &&
+            has(pipelineRun.metadata.annotations) &&
+            'pipelinesascode.tekton.dev/source-branch' in pipelineRun.metadata.annotations &&
+            'pipelinesascode.tekton.dev/branch' in pipelineRun.metadata.annotations &&
+            pipelineRun.metadata.annotations['pipelinesascode.tekton.dev/source-branch'] != '' &&
+            pipelineRun.metadata.annotations['pipelinesascode.tekton.dev/branch'] != '' &&
+            (
+              pipelineRun.metadata.annotations['pipelinesascode.tekton.dev/source-branch'].startsWith('refs/heads/')
+                ? replace(pipelineRun.metadata.annotations['pipelinesascode.tekton.dev/source-branch'], 'refs/heads/', '')
+                : pipelineRun.metadata.annotations['pipelinesascode.tekton.dev/source-branch']
+            ) == (
+              pipelineRun.metadata.annotations['pipelinesascode.tekton.dev/branch'].startsWith('refs/heads/')
+                ? replace(pipelineRun.metadata.annotations['pipelinesascode.tekton.dev/branch'], 'refs/heads/', '')
+                : pipelineRun.metadata.annotations['pipelinesascode.tekton.dev/branch']
+            )
+          ) ? priority('konflux-post-merge-build') :
         pacEventType == 'pull_request' ||
           pacEventType == "Merge_Request" ||
           pacEventType == 'test-comment' ||

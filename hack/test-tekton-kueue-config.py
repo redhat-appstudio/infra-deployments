@@ -186,6 +186,7 @@ _PAC_TEST_EVENT = "pac.test.appstudio.openshift.io/event-type"
 _SHA_TITLE = "pipelinesascode.tekton.dev/sha-title"
 _GIT_TITLE = "kueue.konflux-ci.dev/git-title"
 _SOURCE_BRANCH = "pipelinesascode.tekton.dev/source-branch"
+_TARGET_BRANCH = "pipelinesascode.tekton.dev/branch"
 
 
 def _cve_pipelinerun(description, priority, event_label, annotations=None, extra_labels=None):
@@ -1427,6 +1428,19 @@ PIPELINERUN_DEFINITIONS: Dict[str, PipelineRunTestData] = {
             _GIT_TITLE: "Merge branch 'cve-fix' into 'main'\n\nCVE-2024-12345 openssl",
         },
     ),
+    # Integration Service labels a GitLab push pipelinesascode.tekton.dev/event-type=Push.
+    "cve_gitlab_push_sha_title": _cve_pipelinerun(
+        "GitLab Push event whose sha-title contains a CVE id",
+        "konflux-post-merge-cve-build",
+        (_PAC_EVENT, "Push"),
+        {_SHA_TITLE: "fix CVE-2024-12345\n"},
+    ),
+    "cve_gitlab_push_no_match": _cve_pipelinerun(
+        "GitLab Push event without a CVE id stays a normal post-merge build",
+        "konflux-post-merge-build",
+        (_PAC_EVENT, "Push"),
+        {_SHA_TITLE: "Merge branch 'feature' into 'main'"},
+    ),
     "cve_push_gitlab_sha_only": _cve_pipelinerun(
         "GitLab merge sha-title without git-title stays a normal post-merge build",
         "konflux-post-merge-build",
@@ -1488,6 +1502,68 @@ PIPELINERUN_DEFINITIONS: Dict[str, PipelineRunTestData] = {
         "konflux-pre-merge-cve-build",
         (_PAC_EVENT, "retest-comment"),
         {_SHA_TITLE: "fix CVE-2024-12345\n"},
+    ),
+    "cve_commit_retest_sha_title": _cve_pipelinerun(
+        "retest comment on a pushed commit with a CVE id is a post-merge build",
+        "konflux-post-merge-cve-build",
+        (_PAC_EVENT, "retest-comment"),
+        {
+            _SHA_TITLE: "fix CVE-2024-12345\n",
+            _SOURCE_BRANCH: "main",
+            _TARGET_BRANCH: "refs/heads/main",
+        },
+    ),
+    # The same comment event is a pushed commit when source and target branches
+    # match after a leading refs/heads/ is removed, and a pull request otherwise.
+    "cve_commit_comment_sha_title": _cve_pipelinerun(
+        "commit comment with matching branches and a CVE id is a post-merge build",
+        "konflux-post-merge-cve-build",
+        (_PAC_EVENT, "test-comment"),
+        {
+            _SHA_TITLE: "fix CVE-2024-12345\n",
+            _SOURCE_BRANCH: "main",
+            _TARGET_BRANCH: "refs/heads/main",
+        },
+        {"pipelinesascode.tekton.dev/pull-request": "42"},
+    ),
+    "cve_pr_comment_sha_title": _cve_pipelinerun(
+        "pull request comment with the same event value and a CVE id stays pre-merge",
+        "konflux-pre-merge-cve-build",
+        (_PAC_EVENT, "test-comment"),
+        {
+            _SHA_TITLE: "fix CVE-2024-12345\n",
+            _SOURCE_BRANCH: "feature",
+            _TARGET_BRANCH: "main",
+        },
+        {"pipelinesascode.tekton.dev/pull-request": "42"},
+    ),
+    "commit_comment_plain": _cve_pipelinerun(
+        "commit comment with matching branches and no CVE id is a normal post-merge build",
+        "konflux-post-merge-build",
+        (_PAC_EVENT, "test-comment"),
+        {
+            _SOURCE_BRANCH: "main",
+            _TARGET_BRANCH: "refs/heads/main",
+        },
+    ),
+    "pr_comment_plain": _cve_pipelinerun(
+        "pull request comment with the same event value and no CVE id stays pre-merge",
+        "konflux-pre-merge-build",
+        (_PAC_EVENT, "test-comment"),
+        {
+            _SOURCE_BRANCH: "feature",
+            _TARGET_BRANCH: "main",
+        },
+    ),
+    "cve_ok_to_test_matching_branches": _cve_pipelinerun(
+        "ok-to-test comment stays pre-merge even when the branches match",
+        "konflux-pre-merge-cve-build",
+        (_PAC_EVENT, "ok-to-test-comment"),
+        {
+            _SHA_TITLE: "fix CVE-2024-12345\n",
+            _SOURCE_BRANCH: "main",
+            _TARGET_BRANCH: "main",
+        },
     ),
     "cve_nudge_sha_title": _cve_pipelinerun(
         "image nudge stays on the nudge class when sha-title contains a CVE id",
@@ -2455,14 +2531,21 @@ TEST_COMBINATIONS: Dict[str, TestCombination] = {
     },
 }
 
-# Dev and staging configs select the CVE class. Production rings keep the
-# previous priority chain until this change is promoted.
+# Dev, staging, and ring-2 configs select the CVE class. Later production
+# rings keep the previous priority chain until this change is promoted.
 # Provider-specific title shapes are checked on the development config.
 _CVE_CONFIGS = (
     "development",
     "staging",
     "staging-kflux-stg-p02",
     "staging-multikueue-hub",
+    "production-kflux-fedora-01",
+    "production-kflux-lw-p01",
+    "production-kflux-ocp-p01",
+    "production-kflux-osp-p01",
+    "production-kflux-prd-rh03",
+    "production-kflux-rhel-p01",
+    "production-stone-prod-p01",
 )
 _CVE_SMOKE = (
     "cve_push_sha_title",
@@ -2496,6 +2579,56 @@ for _case in _CVE_DEV_ONLY:
         "pipelinerun_key": _case,
         "config_key": "development",
     }
+# GitLab post-merge builds use event-type Push. Only ring 2 recognizes it.
+_CVE_RING2_CONFIGS = (
+    "production-kflux-fedora-01",
+    "production-kflux-lw-p01",
+    "production-kflux-ocp-p01",
+    "production-kflux-osp-p01",
+    "production-kflux-prd-rh03",
+    "production-kflux-rhel-p01",
+    "production-stone-prod-p01",
+)
+_CVE_GITLAB_PUSH = (
+    "cve_gitlab_push_sha_title",
+    "cve_gitlab_push_no_match",
+)
+for _config_key in _CVE_RING2_CONFIGS:
+    for _case in _CVE_GITLAB_PUSH:
+        TEST_COMBINATIONS[f"{_case}__{_config_key}"] = {
+            "pipelinerun_key": _case,
+            "config_key": _config_key,
+        }
+# kflux-ocp-p01 classifies retest comments only. The other comment events
+# stay on the overlays that already listed them.
+_CVE_COMMENT_CONFIGS = tuple(
+    key for key in _CVE_RING2_CONFIGS if key != "production-kflux-ocp-p01"
+)
+_CVE_COMMENT_CASES = (
+    "cve_commit_comment_sha_title",
+    "cve_pr_comment_sha_title",
+    "commit_comment_plain",
+    "pr_comment_plain",
+    "cve_ok_to_test_matching_branches",
+)
+for _config_key in _CVE_COMMENT_CONFIGS:
+    for _case in _CVE_COMMENT_CASES:
+        TEST_COMBINATIONS[f"{_case}__{_config_key}"] = {
+            "pipelinerun_key": _case,
+            "config_key": _config_key,
+        }
+# A retest with no branch annotations stays pre-merge. A retest whose branches
+# match is a pushed commit. Both run on every ring-2 overlay, including OCP.
+_CVE_RETEST_CASES = (
+    "cve_retest_comment_sha_title",
+    "cve_commit_retest_sha_title",
+)
+for _config_key in _CVE_RING2_CONFIGS:
+    for _case in _CVE_RETEST_CASES:
+        TEST_COMBINATIONS[f"{_case}__{_config_key}"] = {
+            "pipelinerun_key": _case,
+            "config_key": _config_key,
+        }
 # The mintmaker source-branch rule is evaluated before the CVE rule, so a
 # tenant pull request from konflux/mintmaker/ keeps that lower class even
 # when the title contains a CVE id. kflux-hub-stg-01 and kflux-stg-p02 have
