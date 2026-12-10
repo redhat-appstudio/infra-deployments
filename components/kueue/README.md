@@ -22,8 +22,7 @@ in its cluster overlay, outside the promoted paths.
    including its `patches/` directory, into the corresponding directories for the new spoke.
    In `patches/tekton-results-db-es-key-patch.yaml` and `patches/tekton-results-s3-es-key-patch.yaml`,
    update the hub and spoke names in both Vault keys to match the selected hub and new spoke.
-   Configure the spoke's [Chains and Pipelines as Code Vault references](../pipeline-service/rings/ring-1/base/spoke/kustomization.yaml)
-   in its Pipeline Service overlay as needed.
+   Update both Chains ExternalSecret patches to reference the new spoke's signing secret in Vault.
 3. In the selected hub's `rings/ring-1/<hub-name>/multikueue/` directory, copy an existing
    [spoke component](rings/ring-1/kflux-hub-stg-01/multikueue/k-components/kflux-spoke-stg-01a/kustomization.yaml)
    into `k-components/<spoke-name>/` and change its `name=` literal.
