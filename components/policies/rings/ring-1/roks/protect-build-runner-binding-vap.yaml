@@ -27,14 +27,19 @@ spec:
   variables:
   # build-service runs as build-service/build-service-controller-manager on these clusters;
   # build-service-system/ is the namespace used by the operator-managed deployment. Allow both
-  # so the control survives the migration, plus cluster admins for break-glass.
+  # so the control survives the migration, plus cluster admins for break-glass. The Konflux
+  # admin group is `cluster-admins` (see components/authentication/base/admin-checker), which is
+  # not the same as `system:cluster-admins`.
   - name: managedByBuildService
     expression: >-
       request.userInfo.username in [
         'system:serviceaccount:build-service:build-service-controller-manager',
         'system:serviceaccount:build-service-system:build-service-controller-manager'
       ] ||
-      request.userInfo.groups.exists(g, g == 'system:masters' || g == 'system:cluster-admins')
+      request.userInfo.groups.exists(g,
+        g == 'system:masters' ||
+        g == 'system:cluster-admins' ||
+        g == 'cluster-admins')
   validations:
   - expression: variables.managedByBuildService
     message: >-

@@ -64,7 +64,7 @@ spec:
         file: ../build-pipeline-roks-scc-gp.yaml
     - sleep:
         duration: 3s
-  - name: given-a-tenant-namespace-with-a-forged-binding
+  - name: given-a-tenant-namespace-with-a-valid-binding
     try:
     - apply:
         file: ./resources/tenant-namespace.yaml
@@ -72,22 +72,35 @@ spec:
     - apply:
         file: ./resources/appstudio-pipelines-runner-clusterrole.yaml
     - apply:
+        file: ./resources/runner-binding.yaml
+        template: true
+  - name: then-the-scc-rolebinding-is-generated
+    description: positive control, proves generation works in this namespace
+    try:
+    - assert:
+        file: ./resources/expected-scc-binding.yaml
+        template: true
+        timeout: 60s
+  - name: when-a-forged-subject-is-added-to-the-binding
+    try:
+    - apply:
         file: ./resources/forged-runner-binding.yaml
         template: true
-  - name: then-no-scc-rolebinding-is-generated
+  - name: then-the-scc-rolebinding-is-removed
     try:
     - script:
         timeout: 60s
         content: |
           set -e
-          for i in $(seq 1 10); do
-            if kubectl -n "$NAMESPACE" get rolebinding build-pipeline-roks-scc >/dev/null 2>&1; then
-              echo "unexpected: an SCC grant was generated for a forged binding"
-              exit 1
+          for i in $(seq 1 15); do
+            if ! kubectl -n "$NAMESPACE" get rolebinding build-pipeline-roks-scc >/dev/null 2>&1; then
+              echo "SCC grant removed after a forged subject was added, as expected"
+              exit 0
             fi
             sleep 2
           done
-          echo "no SCC grant generated, as expected"
+          echo "unexpected: the SCC grant survived a forged subject"
+          exit 1
 ---
 # yaml-language-server: $schema=https://raw.githubusercontent.com/kyverno/chainsaw/main/.schemas/json/test-chainsaw-v1alpha1.json
 apiVersion: chainsaw.kyverno.io/v1alpha1
@@ -128,14 +141,18 @@ spec:
             --dry-run=client -o yaml | kubectl apply -f -
           kubectl -n "$NAMESPACE" create rolebinding tenant-edit \
             --role=rolebinding-writer --serviceaccount="$NAMESPACE:tenant-user"
-          if kubectl -n "$NAMESPACE" patch rolebinding konflux-pipelines-runner-bindings \
+          if err=$(kubectl -n "$NAMESPACE" patch rolebinding konflux-pipelines-runner-bindings \
               --type=json \
               -p '[{"op":"add","path":"/subjects/-","value":{"kind":"ServiceAccount","name":"build-pipeline-forged"}}]' \
-              --as="system:serviceaccount:$NAMESPACE:tenant-user"; then
+              --as="system:serviceaccount:$NAMESPACE:tenant-user" 2>&1); then
             echo "unexpected: a tenant principal modified the protected binding"
             exit 1
           fi
-          echo "tenant principal denied, as expected"
+          echo "$err" | grep -q "protect-build-runner-binding.konflux-ci.dev" || {
+            echo "unexpected failure reason: $err"
+            exit 1
+          }
+          echo "tenant principal denied by the policy, as expected"
   - name: then-build-service-can-still-modify-it
     try:
     - script:
