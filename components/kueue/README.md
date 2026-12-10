@@ -15,17 +15,21 @@ in its cluster overlay, outside the promoted paths.
 ## Add a ring-1 staging spoke
 
 1. Enroll the cluster in the staging ApplicationSets and provision its kubeconfig in Vault
-   at `staging/platform/terraform/generated/kflux-hub-stg-01/<spoke name>/multikueue-kubeconfig`,
+   at `staging/platform/terraform/generated/<hub-name>/<spoke-name>/multikueue-kubeconfig`,
    under the `kubeconfig` property.
-2. Copy an existing spoke's `rings/ring-1/<spoke name>/kustomization.yaml` in both
-   [Kueue](rings/ring-1/kflux-spoke-stg-01a/kustomization.yaml) and
-   [Pipeline Service](../pipeline-service/rings/ring-1/kflux-spoke-stg-01a/kustomization.yaml) into the new spoke's directory.
-   Once credentials are available, override the [Vault references](../pipeline-service/rings/ring-1/base/spoke/kustomization.yaml) in the spoke's Pipeline Service overlay.
-3. Copy the hub's [spoke component](rings/ring-1/kflux-hub-stg-01/multikueue/k-components/kflux-spoke-stg-01a/kustomization.yaml)
-   into a sibling directory named for the new spoke and change its `name=` literal.
-   Add the directory to the hub's [component list](rings/ring-1/kflux-hub-stg-01/multikueue/kustomization.yaml).
-   Kustomize uses that name for the cluster registration, credential reference and membership list.
+2. Copy an existing spoke's [Kueue kustomization](rings/ring-1/kflux-spoke-stg-01a/kustomization.yaml)
+   and the entire [Pipeline Service overlay directory](../pipeline-service/rings/ring-1/kflux-spoke-stg-01a),
+   including its `patches/` directory, into the corresponding directories for the new spoke.
+   In `patches/tekton-results-db-es-key-patch.yaml` and `patches/tekton-results-s3-es-key-patch.yaml`,
+   update the hub and spoke names in both Vault keys to match the selected hub and new spoke.
+   Configure the spoke's [Chains and Pipelines as Code Vault references](../pipeline-service/rings/ring-1/base/spoke/kustomization.yaml)
+   in its Pipeline Service overlay as needed.
+3. In the selected hub's `rings/ring-1/<hub-name>/multikueue/` directory, copy an existing
+   [spoke component](rings/ring-1/kflux-hub-stg-01/multikueue/k-components/kflux-spoke-stg-01a/kustomization.yaml)
+   into `k-components/<spoke-name>/` and change its `name=` literal.
+   Add the new directory to the component list in that hub's `multikueue/kustomization.yaml`.
+   Kustomize uses the spoke name for the cluster registration, credential reference and membership list.
 
-The hub's dispatch queue inherits the staging quota of 280 PipelineRuns. The two staging spokes
-each start with [140 PipelineRun slots and 140 tokens](rings/ring-1/base/spoke/kustomization.yaml).
-Adding a spoke shares the existing dispatch budget. Tenant namespaces and LocalQueues are provisioned separately.
+The `kflux-hub-stg-01` dispatch queue has a quota of 280 PipelineRuns. Its two spokes each
+start with [140 PipelineRun slots and 140 tokens](rings/ring-1/base/spoke/kustomization.yaml).
+Adding a spoke shares its hub's existing dispatch budget. Tenant namespaces and LocalQueues are provisioned separately.

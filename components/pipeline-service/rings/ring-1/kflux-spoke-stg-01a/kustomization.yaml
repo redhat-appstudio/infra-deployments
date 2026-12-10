@@ -4,3 +4,20 @@ resources:
   - ../base
 components:
   - ../base/spoke
+
+patches:
+  - target:
+      kind: ExternalSecret
+      name: tekton-results-database
+      namespace: openshift-pipelines
+    path: patches/tekton-results-db-es-key-patch.yaml
+  - target:
+      kind: ExternalSecret
+      name: tekton-results-s3
+      namespace: openshift-pipelines
+    path: patches/tekton-results-s3-es-key-patch.yaml
+  - target:
+      kind: ExternalSecret
+      name: tekton-results-s3
+      namespace: tekton-logging
+    path: patches/tekton-results-s3-es-key-patch.yaml
