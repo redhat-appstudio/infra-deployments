@@ -1,0 +1,24 @@
+---
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: kubearchive-api-server
+spec:
+  tls:
+    termination: reencrypt
+    destinationCACertificate: |
+      -----BEGIN CERTIFICATE-----
+      MIICQDCCAeagAwIBAgIUcGKIhVM6t3iXa58PZJjhVovIlDcwCgYIKoZIzj0EAwIw
+      JTEjMCEGA1UEAxMaa3ViZWFyY2hpdmUtY2EtY2VydGlmaWNhdGUwHhcNMjYxMjEw
+      MTA1NDQ2WhcNMjcwMTA5MTA1NDQ2WjA3MRQwEgYDVQQKEwtrdWJlYXJjaGl2ZTEf
+      MB0GA1UEAxMWa3ViZWFyY2hpdmUtYXBpLXNlcnZlcjBZMBMGByqGSM49AgEGCCqG
+      SM49AwEHA0IABMe+UfnXnevIqMBg0Id2hMEiZ1s65A14ocTMJkINNyICmMWNzNcN
+      zInCck5vxqiog1MQdvzqV2I/NdY4PCM0u8mjgeEwgd4wDgYDVR0PAQH/BAQDAgWg
+      MAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUQGMKB3SJklQvn3+8WIxDBVGlC9gw
+      gZwGA1UdEQSBlDCBkYIJbG9jYWxob3N0ghZrdWJlYXJjaGl2ZS1hcGktc2VydmVy
+      gi5rdWJlYXJjaGl2ZS1hcGktc2VydmVyLnByb2R1Y3Qta3ViZWFyY2hpdmUuc3Zj
+      gjxrdWJlYXJjaGl2ZS1hcGktc2VydmVyLnByb2R1Y3Qta3ViZWFyY2hpdmUuc3Zj
+      LmNsdXN0ZXIubG9jYWwwCgYIKoZIzj0EAwIDSAAwRQIhAP4GRPz5fW3AZdMtx1kh
+      2DHsrpEalyBeZ839KuGKWqqlAiA4FeyK/pT/7/Mtk8qhLl3WHf5FiYo+UPJ6xQL8
+      FH2dAA==
+      -----END CERTIFICATE-----
