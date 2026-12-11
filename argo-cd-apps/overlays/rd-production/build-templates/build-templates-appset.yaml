@@ -18,7 +18,7 @@ spec:
                     - key: appstudio.redhat.com/select-none
                       operator: DoesNotExist
               values:
-                sourceRoot: components/build-templates-rd
+                sourceRoot: components/build-templates
                 ring: "empty-base"
                 clusterDir: "empty-base"
           - list:
@@ -44,9 +44,9 @@ spec:
           jqPathExpressions:
           - .imagePullSecrets[] | select(.name | startswith("konflux-integration-runner-dockercfg"))
       syncPolicy:
-        # automated:
-        #   prune: true
-        #   selfHeal: true
+        automated:
+          prune: true
+          selfHeal: true
         syncOptions:
         - CreateNamespace=true
         retry:
