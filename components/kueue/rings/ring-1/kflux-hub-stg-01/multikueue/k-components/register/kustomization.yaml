@@ -1,0 +1,32 @@
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - registration.yaml
+patches:
+  - target:
+      kind: MultiKueueConfig
+      name: multikueue-spokes
+    patch: |-
+      - op: add
+        path: /spec/clusters/-
+        value: spoke-name
+# Each spoke component supplies the cluster name used in these fields.
+replacements:
+  - source:
+      kind: ConfigMap
+      name: spoke-registration
+      fieldPath: data.name
+    targets:
+      - select: {kind: MultiKueueConfig, name: multikueue-spokes}
+        fieldPaths: ['spec.clusters.[=spoke-name]']
+      - select: {kind: ExternalSecret, name: multikueue}
+        fieldPaths: [spec.data.0.remoteRef.key]
+        options: {delimiter: '/', index: 5}
+      - select: {kind: ExternalSecret, name: multikueue}
+        fieldPaths: [spec.target.name, metadata.name]
+        options: {delimiter: '-', index: 1}
+      - select: {kind: MultiKueueCluster, name: spoke-name}
+        fieldPaths: [spec.clusterSource.kubeConfig.location]
+        options: {delimiter: '-', index: 1}
+      - select: {kind: MultiKueueCluster, name: spoke-name}
+        fieldPaths: [metadata.name]

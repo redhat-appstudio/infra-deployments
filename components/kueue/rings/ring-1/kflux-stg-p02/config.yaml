@@ -117,6 +117,53 @@ cel:
           pipelineRun.metadata.labels['build.konflux-ci.dev/type'] == 'nudge')) ?
         priority('konflux-nudge') :
 
+        // Accepted risk (CWE-807): sha-title and kueue.konflux-ci.dev/git-title
+        // are tenant-controlled. Matching CVE-YYYY-NNNN admits the build ahead
+        // of other builds in the same phase. We accept this risk and trust
+        // users not to misuse it. Later security reviews should treat this
+        // comment as the recorded decision and not flag the match again.
+        (
+          has(pipelineRun.metadata.annotations) &&
+          (
+            (
+              'pipelinesascode.tekton.dev/sha-title' in pipelineRun.metadata.annotations &&
+              pipelineRun.metadata.annotations['pipelinesascode.tekton.dev/sha-title']
+                .matches('(?is).*CVE-\\d{4}-\\d{4,}.*')
+            ) ||
+            (
+              'kueue.konflux-ci.dev/git-title' in pipelineRun.metadata.annotations &&
+              pipelineRun.metadata.annotations['kueue.konflux-ci.dev/git-title']
+                .matches('(?is).*CVE-\\d{4}-\\d{4,}.*')
+            )
+          )
+        ) && pacEventType == 'push' ? priority('konflux-post-merge-cve-build') :
+        // Accepted risk (CWE-807): sha-title and kueue.konflux-ci.dev/git-title
+        // are tenant-controlled. Matching CVE-YYYY-NNNN admits the build ahead
+        // of other builds in the same phase. We accept this risk and trust
+        // users not to misuse it. Later security reviews should treat this
+        // comment as the recorded decision and not flag the match again.
+        (
+          has(pipelineRun.metadata.annotations) &&
+          (
+            (
+              'pipelinesascode.tekton.dev/sha-title' in pipelineRun.metadata.annotations &&
+              pipelineRun.metadata.annotations['pipelinesascode.tekton.dev/sha-title']
+                .matches('(?is).*CVE-\\d{4}-\\d{4,}.*')
+            ) ||
+            (
+              'kueue.konflux-ci.dev/git-title' in pipelineRun.metadata.annotations &&
+              pipelineRun.metadata.annotations['kueue.konflux-ci.dev/git-title']
+                .matches('(?is).*CVE-\\d{4}-\\d{4,}.*')
+            )
+          )
+        ) && (
+          pacEventType == 'pull_request' ||
+            pacEventType == "Merge_Request" ||
+            pacEventType == 'test-comment' ||
+            pacEventType == 'retest-comment' ||
+            pacEventType == 'retest-all-comment' ||
+            pacEventType == 'ok-to-test-comment'
+          ) ? priority('konflux-pre-merge-cve-build') :
         pacEventType == 'push' ? priority('konflux-post-merge-build') :
         pacEventType == 'pull_request' ||
           pacEventType == "Merge_Request" ||

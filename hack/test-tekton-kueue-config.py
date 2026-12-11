@@ -45,9 +45,10 @@ import os
 import yaml
 import unittest
 from pathlib import Path
-from typing import Dict, Any, TypedDict
+from typing import Dict, Any, TypedDict, NotRequired
 from dataclasses import dataclass
 import sys
+from copy import deepcopy
 
 
 @dataclass
@@ -58,6 +59,7 @@ class TestConfig:
 
 
 class ConfigCombination(TypedDict):
+    name: str
     config_file: str
     kustomization_file: str
 
@@ -85,6 +87,7 @@ class PipelineRunDefinition(TypedDict):
 class ExpectedResults(TypedDict):
     annotations: Dict[str, str]
     labels: Dict[str, str]
+    managed_by: NotRequired[str | None]
 
 
 class PipelineRunTestData(TypedDict):
@@ -176,6 +179,49 @@ def check_prerequisites(should_print: bool = True) -> Dict[str, TestConfig]:
             print(message)
 
     return processed_configs
+
+
+_PAC_EVENT = "pipelinesascode.tekton.dev/event-type"
+_PAC_TEST_EVENT = "pac.test.appstudio.openshift.io/event-type"
+_SHA_TITLE = "pipelinesascode.tekton.dev/sha-title"
+_GIT_TITLE = "kueue.konflux-ci.dev/git-title"
+_SOURCE_BRANCH = "pipelinesascode.tekton.dev/source-branch"
+
+
+def _cve_pipelinerun(description, priority, event_label, annotations=None, extra_labels=None):
+    """Build a PipelineRun whose only scheduling signal is the CVE priority branch."""
+    labels = {event_label[0]: event_label[1]}
+    if extra_labels:
+        labels.update(extra_labels)
+    metadata = {
+        "name": "cve-priority",
+        "namespace": "default",
+        "labels": labels,
+    }
+    if annotations:
+        metadata["annotations"] = annotations
+    return {
+        "name": description,
+        "pipelinerun": {
+            "apiVersion": "tekton.dev/v1",
+            "kind": "PipelineRun",
+            "metadata": metadata,
+            "spec": {
+                "pipelineRef": {"name": "build-pipeline"},
+                "workspaces": [{"name": "shared-workspace", "emptyDir": {}}],
+            },
+        },
+        "expected": {
+            "annotations": {
+                "kueue.konflux-ci.dev/requests-konflux-ci-dev-token": "1",
+            },
+            "labels": {
+                "kueue.x-k8s.io/queue-name": "pipelines-queue",
+                "kueue.x-k8s.io/priority-class": priority,
+            },
+        },
+    }
+
 
 # Test PipelineRun definitions (reusable across different configs)
 PIPELINERUN_DEFINITIONS: Dict[str, PipelineRunTestData] = {
@@ -1337,7 +1383,155 @@ PIPELINERUN_DEFINITIONS: Dict[str, PipelineRunTestData] = {
             }
         }
     },
+
+    "cve_push_sha_title": _cve_pipelinerun(
+        "push sha-title contains a CVE id, including a trailing newline",
+        "konflux-post-merge-cve-build",
+        (_PAC_EVENT, "push"),
+        {_SHA_TITLE: "fix CVE-2024-12345\n"},
+    ),
+    "cve_push_security_fix": _cve_pipelinerun(
+        "push subject says security fix and has no CVE id",
+        "konflux-post-merge-build",
+        (_PAC_EVENT, "push"),
+        {_SHA_TITLE: "security fix"},
+    ),
+    "cve_pr_git_title": _cve_pipelinerun(
+        "pull request git-title contains a CVE id and sha-title does not",
+        "konflux-pre-merge-cve-build",
+        (_PAC_EVENT, "pull_request"),
+        {
+            _SHA_TITLE: "fix openssl build",
+            _GIT_TITLE: "fix: CVE-2024-12345 openssl",
+        },
+    ),
+    "cve_test_push_sha_title": _cve_pipelinerun(
+        "integration test push whose sha-title contains a CVE id stays a test",
+        "konflux-post-merge-test",
+        (_PAC_TEST_EVENT, "push"),
+        {_SHA_TITLE: "fix CVE-2024-12345\n"},
+    ),
+    "cve_push_github_merge_body": _cve_pipelinerun(
+        "GitHub merge commit carries the CVE id in the message body",
+        "konflux-post-merge-cve-build",
+        (_PAC_EVENT, "push"),
+        {_SHA_TITLE: "Merge pull request #4821 from org/branch\n\nCVE-2024-12345\n"},
+        {"pipelinesascode.tekton.dev/pull-request": "4821"},
+    ),
+    "cve_push_gitlab_git_title": _cve_pipelinerun(
+        "GitLab merge sha-title has no CVE id; git-title body does",
+        "konflux-post-merge-cve-build",
+        (_PAC_EVENT, "push"),
+        {
+            _SHA_TITLE: "Merge branch 'cve-fix' into 'main'",
+            _GIT_TITLE: "Merge branch 'cve-fix' into 'main'\n\nCVE-2024-12345 openssl",
+        },
+    ),
+    "cve_push_gitlab_sha_only": _cve_pipelinerun(
+        "GitLab merge sha-title without git-title stays a normal post-merge build",
+        "konflux-post-merge-build",
+        (_PAC_EVENT, "push"),
+        {_SHA_TITLE: "Merge branch 'cve-fix' into 'main'"},
+    ),
+    "cve_push_gitlab_git_title_true": _cve_pipelinerun(
+        "git-title set to true without a CVE id stays a normal post-merge build",
+        "konflux-post-merge-build",
+        (_PAC_EVENT, "push"),
+        {
+            _SHA_TITLE: "Merge branch 'cve-fix' into 'main'",
+            _GIT_TITLE: "true",
+        },
+    ),
+    "cve_pr_sha_title": _cve_pipelinerun(
+        "pull request sha-title contains a CVE id",
+        "konflux-pre-merge-cve-build",
+        (_PAC_EVENT, "pull_request"),
+        {_SHA_TITLE: "fix CVE-2024-12345\n"},
+    ),
+    "cve_push_bump_openssl": _cve_pipelinerun(
+        "dependency bump git-title without a CVE id stays a normal post-merge build",
+        "konflux-post-merge-build",
+        (_PAC_EVENT, "push"),
+        {_GIT_TITLE: "bump openssl to 3.2.1"},
+    ),
+    "cve_push_no_title": _cve_pipelinerun(
+        "push with neither title annotation stays a normal post-merge build",
+        "konflux-post-merge-build",
+        (_PAC_EVENT, "push"),
+    ),
+    "cve_push_lowercase": _cve_pipelinerun(
+        "lowercase cve id in sha-title still matches",
+        "konflux-post-merge-cve-build",
+        (_PAC_EVENT, "push"),
+        {_SHA_TITLE: "fix cve-2024-12345\n"},
+    ),
+    "cve_push_four_digit": _cve_pipelinerun(
+        "push sha-title with a four-digit CVE sequence matches",
+        "konflux-post-merge-cve-build",
+        (_PAC_EVENT, "push"),
+        {_SHA_TITLE: "fix CVE-2024-1234\n"},
+    ),
+    "cve_push_short_sequence": _cve_pipelinerun(
+        "push sha-title with a three-digit sequence stays a normal post-merge build",
+        "konflux-post-merge-build",
+        (_PAC_EVENT, "push"),
+        {_SHA_TITLE: "fix CVE-2024-123\n"},
+    ),
+    "cve_merge_request_sha_title": _cve_pipelinerun(
+        "GitLab merge request sha-title contains a CVE id",
+        "konflux-pre-merge-cve-build",
+        (_PAC_EVENT, "Merge_Request"),
+        {_SHA_TITLE: "fix CVE-2024-12345\n"},
+    ),
+    "cve_retest_comment_sha_title": _cve_pipelinerun(
+        "retest comment whose sha-title contains a CVE id stays in the pre-merge phase",
+        "konflux-pre-merge-cve-build",
+        (_PAC_EVENT, "retest-comment"),
+        {_SHA_TITLE: "fix CVE-2024-12345\n"},
+    ),
+    "cve_nudge_sha_title": _cve_pipelinerun(
+        "image nudge stays on the nudge class when sha-title contains a CVE id",
+        "konflux-nudge",
+        (_PAC_EVENT, "push"),
+        {_SHA_TITLE: "fix CVE-2024-12345\n"},
+        {"build.appstudio.redhat.com/type": "nudge"},
+    ),
+    "cve_mintmaker_pr_sha_title": _cve_pipelinerun(
+        "MintMaker pull request with a CVE id stays on the mintmaker class",
+        "konflux-mintmaker-triggered",
+        (_PAC_EVENT, "pull_request"),
+        {
+            _SHA_TITLE: "fix CVE-2024-12345\n",
+            _SOURCE_BRANCH: "konflux/mintmaker/openssl/main",
+        },
+    ),
 }
+
+# The hub routes builds carrying the legacy PipelineRun type label.
+build = deepcopy(PIPELINERUN_DEFINITIONS["multiplatform_new"])
+build["pipelinerun"]["metadata"]["labels"]["pipelines.appstudio.openshift.io/type"] = "build"
+build["expected"]["labels"]["kueue.x-k8s.io/queue-name"] = "spoke-pipelines-queue"
+build["expected"]["managed_by"] = "kueue.x-k8s.io/multikueue"
+PIPELINERUN_DEFINITIONS["multikueue_build_legacy"] = build
+
+for pipeline_key in ("release_managed", "integration_test_push", "multiplatform_new", "internal_pipelinerun_child"):
+    local_run = deepcopy(PIPELINERUN_DEFINITIONS[pipeline_key])
+    local_run["expected"]["annotations"].pop("kueue.konflux-ci.dev/requests-konflux-release", None)
+    # The hub charges one token even for internal-services child runs.
+    local_run["expected"]["annotations"]["kueue.konflux-ci.dev/requests-konflux-ci-dev-token"] = "1"
+    local_run["expected"]["managed_by"] = None
+    PIPELINERUN_DEFINITIONS[f"multikueue_local_{pipeline_key}"] = local_run
+
+prebuilt = deepcopy(PIPELINERUN_DEFINITIONS["multikueue_build_legacy"])
+prebuilt["pipelinerun"]["metadata"]["annotations"] = deepcopy(prebuilt["expected"]["annotations"])
+prebuilt["pipelinerun"]["metadata"]["labels"].update({
+    "kueue.x-k8s.io/prebuilt-workload-name": "test-prebuilt-workload",
+    "kueue.x-k8s.io/queue-name": "spoke-pipelines-queue",
+    # Deliberately differ from the push event's priority to catch re-evaluation.
+    "kueue.x-k8s.io/priority-class": "konflux-pre-merge-build",
+})
+prebuilt["expected"] = {"annotations": {}, "labels": {}, "managed_by": None}
+PIPELINERUN_DEFINITIONS["multikueue_prebuilt"] = prebuilt
 
 # Configuration combinations that can be applied to any PipelineRun
 CONFIG_COMBINATIONS: Dict[str, ConfigCombination] = {
@@ -1349,6 +1543,22 @@ CONFIG_COMBINATIONS: Dict[str, ConfigCombination] = {
     "staging": {
         "name": "Staging config",
         "config_file": "components/kueue/rings/ring-1/base/tekton-kueue/config.yaml",
+        "kustomization_file": "components/kueue/rings/ring-1/base/tekton-kueue/kustomization.yaml"
+    },
+    "staging-kflux-stg-p02": {
+        "name": "Staging kflux-stg-p02 config",
+        "config_file": "components/kueue/rings/ring-1/kflux-stg-p02/config.yaml",
+        "kustomization_file": "components/kueue/rings/ring-1/base/tekton-kueue/kustomization.yaml"
+    },
+    # Exercise the operator-managed CEL policies with the staging scheduler image.
+    "staging-multikueue-hub": {
+        "name": "Staging operator-managed Hub config",
+        "config_file": "components/kueue/rings/ring-1/base/pipelines-operator/hub/config.yaml",
+        "kustomization_file": "components/kueue/rings/ring-1/base/tekton-kueue/kustomization.yaml"
+    },
+    "staging-multikueue-spoke": {
+        "name": "Staging operator-managed Spoke config",
+        "config_file": "components/kueue/rings/ring-1/base/pipelines-operator/spoke/tekton-config.yaml",
         "kustomization_file": "components/kueue/rings/ring-1/base/tekton-kueue/kustomization.yaml"
     },
     "production": {
@@ -2245,6 +2455,80 @@ TEST_COMBINATIONS: Dict[str, TestCombination] = {
     },
 }
 
+# Dev and staging configs select the CVE class. Production rings keep the
+# previous priority chain until this change is promoted.
+# Provider-specific title shapes are checked on the development config.
+_CVE_CONFIGS = (
+    "development",
+    "staging",
+    "staging-kflux-stg-p02",
+    "staging-multikueue-hub",
+)
+_CVE_SMOKE = (
+    "cve_push_sha_title",
+    "cve_push_security_fix",
+    "cve_pr_git_title",
+    "cve_test_push_sha_title",
+    "cve_push_four_digit",
+    "cve_push_short_sequence",
+)
+_CVE_DEV_ONLY = (
+    "cve_push_github_merge_body",
+    "cve_push_gitlab_git_title",
+    "cve_push_gitlab_sha_only",
+    "cve_push_gitlab_git_title_true",
+    "cve_pr_sha_title",
+    "cve_push_bump_openssl",
+    "cve_push_no_title",
+    "cve_push_lowercase",
+    "cve_merge_request_sha_title",
+    "cve_retest_comment_sha_title",
+    "cve_nudge_sha_title",
+)
+for _config_key in _CVE_CONFIGS:
+    for _case in _CVE_SMOKE:
+        TEST_COMBINATIONS[f"{_case}__{_config_key}"] = {
+            "pipelinerun_key": _case,
+            "config_key": _config_key,
+        }
+for _case in _CVE_DEV_ONLY:
+    TEST_COMBINATIONS[f"{_case}__development"] = {
+        "pipelinerun_key": _case,
+        "config_key": "development",
+    }
+# The mintmaker source-branch rule is evaluated before the CVE rule, so a
+# tenant pull request from konflux/mintmaker/ keeps that lower class even
+# when the title contains a CVE id. kflux-hub-stg-01 and kflux-stg-p02 have
+# no mintmaker-triggered branch.
+_MINTMAKER_CVE_CONFIGS = tuple(
+    key for key in CONFIG_COMBINATIONS if key not in ("staging-multikueue-hub", "staging-kflux-stg-p02")
+)
+for _config_key in _MINTMAKER_CVE_CONFIGS:
+    TEST_COMBINATIONS[f"cve_mintmaker_pr_sha_title__{_config_key}"] = {
+        "pipelinerun_key": "cve_mintmaker_pr_sha_title",
+        "config_key": _config_key,
+    }
+
+for pipeline_key in (
+    "multikueue_build_legacy",
+    "multikueue_local_release_managed",
+    "multikueue_local_integration_test_push",
+    "multikueue_local_multiplatform_new",
+    "multikueue_local_internal_pipelinerun_child",
+):
+    TEST_COMBINATIONS[pipeline_key] = {
+        "pipelinerun_key": pipeline_key,
+        "config_key": "staging-multikueue-hub",
+    }
+TEST_COMBINATIONS["multikueue_prebuilt"] = {
+    "pipelinerun_key": "multikueue_prebuilt",
+    "config_key": "staging-multikueue-spoke",
+}
+TEST_COMBINATIONS["multikueue_direct_spoke"] = {
+    "pipelinerun_key": "multikueue_local_multiplatform_new",
+    "config_key": "staging-multikueue-spoke",
+}
+
 class TektonKueueMutationTest(unittest.TestCase):
     """Test suite for tekton-kueue CEL expression mutations."""
 
@@ -2274,9 +2558,11 @@ class TektonKueueMutationTest(unittest.TestCase):
             config_path = Path(temp_dir) / "config.yaml"
             pipelinerun_path = Path(temp_dir) / "pipelinerun.yaml"
 
-            # Copy the test-specific config file
-            import shutil
-            shutil.copy2(test_config.config_file, config_path)
+            contents = test_config.config_file.read_text()
+            config = yaml.safe_load(contents)
+            if config.get("kind") == "TektonConfig":
+                contents = yaml.safe_dump(config["spec"]["kueue"]["config.yaml"], sort_keys=False)
+            config_path.write_text(contents)
 
             # Write the PipelineRun
             with open(pipelinerun_path, 'w') as f:
@@ -2348,6 +2634,8 @@ class TektonKueueMutationTest(unittest.TestCase):
                 expected_labels_full,
                 f"Labels mismatch; expected {expected_labels_full}, got {labels}"
             )
+            if "managed_by" in expected:
+                self.assertEqual(mutated.get("spec", {}).get("managedBy"), expected["managed_by"])
 
     def test_all_mutations(self):
         """Test all tekton-kueue mutation scenarios."""

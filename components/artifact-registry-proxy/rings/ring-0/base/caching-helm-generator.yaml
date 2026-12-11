@@ -4,7 +4,7 @@ metadata:
   name: caching-helm
 name: caching-helm
 repo: oci://quay.io/konflux-ci/caching
-version: 0.1.2155+05d5c58
+version: 0.1.2158+d791e3e
 valuesInline:
   squid:
     enabled: false
@@ -25,6 +25,9 @@ valuesInline:
       allowList:
         - ^/.+/@v/.* # <module>/@v/<version>.info|.mod|.zip and <module>/@v/list
         - ^/sumdb/.* # checksum database (e.g. sum.golang.org)
+      # Opt-in redirect host allow-list. Breakglass: set to [].
+      redirectAllowHosts:
+        - storage.googleapis.com # proxy.golang.org ZIP CDN
       size: 1024
       ttl: 30d
   installCertManagerComponents: false

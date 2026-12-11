@@ -33,6 +33,7 @@ gateway:
     limits:
       memory: 256Mi
   metrics:
+    enabled: true
     resources:
       requests:
         cpu: 50m
@@ -61,6 +62,7 @@ loki:
       region: us-east
       s3forcepathstyle: true
   limits_config:
+    deletion_mode: filter-only
     shard_streams:
       enabled: false
     retention_period: 744h  # 31 days retention
@@ -122,6 +124,14 @@ loki:
     max_concurrent: 8
   query_range:
     parallelise_shardable_queries: false
+  compactor:
+    working_directory: /var/loki/compactor
+    compaction_interval: 15m
+    retention_enabled: true
+    delete_request_store: s3
+    retention_delete_delay: 2h
+    retention_delete_worker_count: 150
+    delete_request_cancel_period: 24h
 
 # Distributed components configuration
 ingester:
@@ -205,9 +215,6 @@ distributor:
 
 compactor:
   replicas: 1
-  retention_enabled: true
-  retention_delete_delay: 2h
-  retention_delete_worker_count: 150
   resources:
     requests:
       cpu: 200m
@@ -229,6 +236,8 @@ indexGateway:
 chunksCache:
   enabled: true
   replicas: 1
+  allocatedMemory: 512
+  allocatedCPU: "100m"
   batchSize: 256
   parallelism: 10
   maxItemMemory: 30
@@ -247,43 +256,6 @@ resultsCache:
     name: loki-memcached
 
 memcached:
-  enabled: true
-  maxItemMemory: 30
-  serviceAccount:
-    create: false
-    name: loki-memcached
-
-memcachedResults:
-  enabled: true
-  maxItemMemory: 100
-  serviceAccount:
-    create: false
-    name: loki-memcached
-
-memcachedChunks:
-  enabled: true
-  maxItemMemory: 30
-  serviceAccount:
-    create: false
-    name: loki-memcached
-
-memcachedFrontend:
-  enabled: true
-  maxItemMemory: 100
-  serviceAccount:
-    create: false
-    name: loki-memcached
-
-memcachedIndexQueries:
-  enabled: true
-  maxItemMemory: 50
-  serviceAccount:
-    create: false
-    name: loki-memcached
-
-memcachedIndexWrites:
-  enabled: true
-  maxItemMemory: 30
   serviceAccount:
     create: false
     name: loki-memcached

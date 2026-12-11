@@ -1,0 +1,26 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- ../roks
+
+# Spokes lack the KubeArchive API. Remove each patch when its resource is retired
+# from the shared base.
+patches:
+- patch: |-
+    $patch: delete
+    apiVersion: kyverno.io/v1
+    kind: ClusterPolicy
+    metadata:
+      name: init-ns-kubearchiveconfig
+- patch: |-
+    $patch: delete
+    apiVersion: rbac.authorization.k8s.io/v1
+    kind: ClusterRole
+    metadata:
+      name: kyverno-read-kubearchiveconfig
+- patch: |-
+    $patch: delete
+    apiVersion: rbac.authorization.k8s.io/v1
+    kind: ClusterRole
+    metadata:
+      name: kyverno-manage-kubearchiveconfig
