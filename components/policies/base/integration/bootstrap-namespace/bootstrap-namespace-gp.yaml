@@ -1,0 +1,60 @@
+---
+apiVersion: policies.kyverno.io/v1
+kind: GeneratingPolicy
+metadata:
+  name: init-ns-integration
+  annotations:
+    policies.kyverno.io/description: |
+      This policy creates a service account named konflux-integration-runner and
+      binds it to the konflux-integration-runner cluster role in tenant namespaces.
+spec:
+  evaluation:
+    generateExisting:
+      enabled: true
+    orphanDownstreamOnPolicyDelete:
+      enabled: true
+    skipBackgroundRequests: true
+    synchronize:
+      enabled: false
+  matchConstraints:
+    resourceRules:
+    - apiGroups:
+      - ""
+      apiVersions:
+      - v1
+      operations:
+      - CREATE
+      - UPDATE
+      resources:
+      - namespaces
+    objectSelector:
+      matchLabels:
+        konflux-ci.dev/type: tenant
+  matchConditions:
+  - name: tenant-label-added
+    expression: >-
+      request.operation != 'UPDATE' ||
+      oldObject.metadata.?labels['konflux-ci.dev/type'].orValue('') != 'tenant'
+  generate:
+  - template:
+      interpolate: cel
+      value: |
+        apiVersion: v1
+        kind: ServiceAccount
+        metadata:
+          name: konflux-integration-runner
+          namespace: (( object.metadata.name ))
+        ---
+        apiVersion: rbac.authorization.k8s.io/v1
+        kind: RoleBinding
+        metadata:
+          name: konflux-integration-runner-rolebinding
+          namespace: (( object.metadata.name ))
+        roleRef:
+          apiGroup: rbac.authorization.k8s.io
+          kind: ClusterRole
+          name: konflux-integration-runner
+        subjects:
+        - kind: ServiceAccount
+          namespace: (( object.metadata.name ))
+          name: konflux-integration-runner
