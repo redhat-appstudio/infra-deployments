@@ -1,0 +1,30 @@
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: kubearchive-api-server
+  annotations:
+    haproxy.router.openshift.io/hsts_header: max-age=63072000
+    haproxy.router.openshift.io/timeout: 86410s
+    route.openshift.io/destination-ca-certificate-secret: kubearchive-operator-tls
+    route.openshift.io/termination: reencrypt
+    router.openshift.io/haproxy.health.check.interval: 86400s
+  labels:
+    app.kubernetes.io/name: kubearchive-api-server
+    app.kubernetes.io/component: api-server
+    app.kubernetes.io/part-of: kubearchive
+spec:
+  ingressClassName: openshift-default
+  rules:
+    - host: kubearchive-api-server-product-kubearchive.apps.stone-stage-p01.hpmt.p1.openshiftapps.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: kubearchive-api-server
+                port:
+                  name: server
+  tls:
+    - {} # Use the OpenShift router's default certificate for clients.

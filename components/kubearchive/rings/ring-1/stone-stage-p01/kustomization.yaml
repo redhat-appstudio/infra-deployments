@@ -2,7 +2,9 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
+  # Keep the inherited Route until the Ingress-owned Route is admitted and HTTPS is verified.
   - ../base
+  - kubearchive-api-server-ingress.yaml
 
 namespace: product-kubearchive
 
@@ -20,9 +22,3 @@ patches:
       version: v1
       kind: ExternalSecret
   - path: patches/operator-resources-patch.yaml
-  - path: patches/api-server-route-reencrypt-patch.yaml
-    target:
-      name: kubearchive-api-server
-      group: route.openshift.io
-      version: v1
-      kind: Route
