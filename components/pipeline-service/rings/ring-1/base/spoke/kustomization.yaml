@@ -4,27 +4,15 @@ components:
   - ../../../../../kueue/rings/ring-1/base/pipelines-operator/spoke
 
 patches:
-  # Let Argo CD submit the operator while these Vault entries are pending.
   - target:
       kind: ExternalSecret
-      name: 'pipelines-as-code-secret|tekton-chains-(public-key|signing-secret)|tekton-results-(database|s3)'
-    patch: |-
-      - op: replace
-        path: /metadata/annotations/argocd.argoproj.io~1sync-wave
-        value: "0"
-      - op: replace
-        path: /spec/secretStoreRef/name
-        value: appsre-stonesoup-vault
-  - target: {kind: ExternalSecret, name: tekton-chains-signing-secret}
-    patch: |-
-      - op: replace
-        path: /spec/dataFrom/0/extract/key
-        value: PLACEHOLDER_SPOKE_CHAINS_SIGNING_KEY
-  - target: {kind: ExternalSecret, name: tekton-chains-public-key}
-    patch: |-
-      - op: replace
-        path: /spec/data/0/remoteRef/key
-        value: PLACEHOLDER_SPOKE_CHAINS_SIGNING_KEY
+      name: pipelines-as-code-secret
+      namespace: openshift-pipelines
+    path: patches/delete-pipelines-as-code-es-patch.yaml
+  - target:
+      kind: TektonConfig
+      name: config
+    path: patches/disable-pipelines-as-code-patch.yaml
   - target:
       kind: TektonConfig
       name: config

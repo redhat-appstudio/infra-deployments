@@ -44,6 +44,12 @@ gateway:
     registry: quay.io
     repository: nginx/nginx-unprivileged
     tag: 1.31-alpine
+  metrics:
+    image:
+      registry: quay.io
+      repository: kubearchive/access-log-exporter
+      tag: 0.4.6
+      pullPolicy: IfNotPresent
 
 compactor:
   image:
@@ -93,3 +99,8 @@ ruler:
     repository: kubearchive/loki
     tag: 3.7.4
 
+loki-gateway-exporter:
+  image:
+    registry: quay.io
+    repository: kubearchive/access-log-exporter
+    tag: 0.4.6

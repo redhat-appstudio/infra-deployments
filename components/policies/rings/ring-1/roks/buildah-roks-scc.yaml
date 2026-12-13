@@ -25,7 +25,14 @@ fsGroup:
   type: MustRunAs
 groups:
 - system:cluster-admins
-priority: 11
+# priority must stay 0 (or nil): equal priorities are sorted most-restrictive to
+# least-restrictive, so restricted-v2 (MustRunAsRange) is tried first and assigns a
+# numeric UID to release-task pods that only set runAsNonRoot. Raising this above 0
+# made this RunAsAny SCC win for every Tekton pod and produced
+# CreateContainerConfigError ("non-numeric user (notroot)") on release tasks.
+# Buildah still gets this SCC at priority 0: buildah-roks-seccomp-cp injects
+# SYS_CHROOT, which appstudio-pipelines-scc (priority 10) does not allow.
+priority: 0
 readOnlyRootFilesystem: false
 requiredDropCapabilities:
 - MKNOD
