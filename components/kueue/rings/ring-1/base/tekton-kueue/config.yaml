@@ -145,6 +145,8 @@ cel:
 
     # Set the pipeline priority
     - |
+        // First match wins: nudge, MintMaker, CVE post-merge, CVE pre-merge,
+        // ordinary post-merge, ordinary pre-merge, then test and release rules.
         has(pipelineRun.metadata.labels) &&
         (('build.appstudio.redhat.com/type' in pipelineRun.metadata.labels &&
           pipelineRun.metadata.labels['build.appstudio.redhat.com/type'] == 'nudge') ||
@@ -161,8 +163,9 @@ cel:
         // Accepted risk (CWE-807): sha-title and kueue.konflux-ci.dev/git-title
         // are tenant-controlled. Matching CVE-YYYY-NNNN admits the build ahead
         // of other builds in the same phase. We accept this risk and trust
-        // users not to misuse it. Later security reviews should treat this
-        // comment as the recorded decision and not flag the match again.
+        // users not to misuse it. Decision: KONFLUX-16979. Revisit if a higher
+        // class starts preempting running builds, or if these titles stop
+        // being tenant-controlled.
         (
           has(pipelineRun.metadata.annotations) &&
           (
@@ -177,12 +180,70 @@ cel:
                 .matches('(?is).*CVE-\\d{4}-\\d{4,}.*')
             )
           )
-        ) && pacEventType == 'push' ? priority('konflux-post-merge-cve-build') :
+        ) && (
+          // Pipelines-as-Code uses the same comment event for a pushed commit and a
+          // pull request. A pushed-commit comment sets source-repo-url equal to
+          // repo-url. Equal branch names alone stay pre-merge, including a fork
+          // pull request whose branch matches the target.
+          // ok-to-test-comment stays pre-merge.
+          // GitHub merge queues use the push label. A GitLab Push stays
+          // post-merge even when the branch starts with gh-readonly-queue/.
+          pacEventType == 'Push' ||
+          (
+            pacEventType == 'push' &&
+            !(
+              has(pipelineRun.metadata.annotations) &&
+              'pipelinesascode.tekton.dev/source-branch' in pipelineRun.metadata.annotations &&
+              (
+                pipelineRun.metadata.annotations['pipelinesascode.tekton.dev/source-branch'].startsWith('gh-readonly-queue/') ||
+                pipelineRun.metadata.annotations['pipelinesascode.tekton.dev/source-branch'].startsWith('refs/heads/gh-readonly-queue/')
+              )
+            )
+          ) ||
+            (
+              (
+                pacEventType == 'test-comment' ||
+                  pacEventType == 'retest-comment' ||
+                  pacEventType == 'retest-all-comment'
+              ) &&
+              has(pipelineRun.metadata.annotations) &&
+              'pipelinesascode.tekton.dev/source-branch' in pipelineRun.metadata.annotations &&
+              'pipelinesascode.tekton.dev/branch' in pipelineRun.metadata.annotations &&
+              pipelineRun.metadata.annotations['pipelinesascode.tekton.dev/source-branch'] != '' &&
+              pipelineRun.metadata.annotations['pipelinesascode.tekton.dev/branch'] != '' &&
+              // Drop one leading refs/heads/. replace() removes every copy, so a
+              // later refs/heads/ would make different branch names compare equal.
+              (
+                pipelineRun.metadata.annotations['pipelinesascode.tekton.dev/source-branch'].startsWith('refs/heads/') &&
+                !pipelineRun.metadata.annotations['pipelinesascode.tekton.dev/branch'].startsWith('refs/heads/')
+                  ? pipelineRun.metadata.annotations['pipelinesascode.tekton.dev/source-branch'] == 'refs/heads/' + pipelineRun.metadata.annotations['pipelinesascode.tekton.dev/branch']
+                  : (
+                      pipelineRun.metadata.annotations['pipelinesascode.tekton.dev/branch'].startsWith('refs/heads/') &&
+                      !pipelineRun.metadata.annotations['pipelinesascode.tekton.dev/source-branch'].startsWith('refs/heads/')
+                        ? pipelineRun.metadata.annotations['pipelinesascode.tekton.dev/branch'] == 'refs/heads/' + pipelineRun.metadata.annotations['pipelinesascode.tekton.dev/source-branch']
+                        : pipelineRun.metadata.annotations['pipelinesascode.tekton.dev/source-branch'] == pipelineRun.metadata.annotations['pipelinesascode.tekton.dev/branch']
+                    )
+              ) &&
+              // A comment rerun of a merge-queue branch stays pre-merge.
+              // After one leading refs/heads/, source-branch starting with
+              // gh-readonly-queue/ is not a pushed commit.
+              !(
+                pipelineRun.metadata.annotations['pipelinesascode.tekton.dev/source-branch'].startsWith('gh-readonly-queue/') ||
+                pipelineRun.metadata.annotations['pipelinesascode.tekton.dev/source-branch'].startsWith('refs/heads/gh-readonly-queue/')
+              ) &&
+              'pipelinesascode.tekton.dev/source-repo-url' in pipelineRun.metadata.annotations &&
+              'pipelinesascode.tekton.dev/repo-url' in pipelineRun.metadata.annotations &&
+              pipelineRun.metadata.annotations['pipelinesascode.tekton.dev/source-repo-url'] != '' &&
+              pipelineRun.metadata.annotations['pipelinesascode.tekton.dev/repo-url'] != '' &&
+              pipelineRun.metadata.annotations['pipelinesascode.tekton.dev/source-repo-url'] == pipelineRun.metadata.annotations['pipelinesascode.tekton.dev/repo-url']
+            )
+        ) ? priority('konflux-post-merge-cve-build') :
         // Accepted risk (CWE-807): sha-title and kueue.konflux-ci.dev/git-title
         // are tenant-controlled. Matching CVE-YYYY-NNNN admits the build ahead
         // of other builds in the same phase. We accept this risk and trust
-        // users not to misuse it. Later security reviews should treat this
-        // comment as the recorded decision and not flag the match again.
+        // users not to misuse it. Decision: KONFLUX-16979. Revisit if a higher
+        // class starts preempting running builds, or if these titles stop
+        // being tenant-controlled.
         (
           has(pipelineRun.metadata.annotations) &&
           (
@@ -203,15 +264,92 @@ cel:
             pacEventType == 'test-comment' ||
             pacEventType == 'retest-comment' ||
             pacEventType == 'retest-all-comment' ||
-            pacEventType == 'ok-to-test-comment'
+            pacEventType == 'ok-to-test-comment' ||
+            (
+              // A GitHub merge queue is labeled push, not GitLab Push. After one
+              // leading refs/heads/, that source-branch is pre-merge.
+              pacEventType == 'push' &&
+              has(pipelineRun.metadata.annotations) &&
+              'pipelinesascode.tekton.dev/source-branch' in pipelineRun.metadata.annotations &&
+              (
+                pipelineRun.metadata.annotations['pipelinesascode.tekton.dev/source-branch'].startsWith('gh-readonly-queue/') ||
+                pipelineRun.metadata.annotations['pipelinesascode.tekton.dev/source-branch'].startsWith('refs/heads/gh-readonly-queue/')
+              )
+            )
           ) ? priority('konflux-pre-merge-cve-build') :
-        pacEventType == 'push' ? priority('konflux-post-merge-build') :
+        // Pipelines-as-Code uses the same comment event for a pushed commit and a
+        // pull request. A pushed-commit comment sets source-repo-url equal to
+        // repo-url. Equal branch names alone stay pre-merge, including a fork
+        // pull request whose branch matches the target.
+        // ok-to-test-comment stays pre-merge.
+        // GitHub merge queues use the push label. A GitLab Push stays
+        // post-merge even when the branch starts with gh-readonly-queue/.
+        pacEventType == 'Push' ||
+        (
+          pacEventType == 'push' &&
+          !(
+            has(pipelineRun.metadata.annotations) &&
+            'pipelinesascode.tekton.dev/source-branch' in pipelineRun.metadata.annotations &&
+            (
+              pipelineRun.metadata.annotations['pipelinesascode.tekton.dev/source-branch'].startsWith('gh-readonly-queue/') ||
+              pipelineRun.metadata.annotations['pipelinesascode.tekton.dev/source-branch'].startsWith('refs/heads/gh-readonly-queue/')
+            )
+          )
+        ) ||
+          (
+            (
+              pacEventType == 'test-comment' ||
+                pacEventType == 'retest-comment' ||
+                pacEventType == 'retest-all-comment'
+            ) &&
+            has(pipelineRun.metadata.annotations) &&
+            'pipelinesascode.tekton.dev/source-branch' in pipelineRun.metadata.annotations &&
+            'pipelinesascode.tekton.dev/branch' in pipelineRun.metadata.annotations &&
+            pipelineRun.metadata.annotations['pipelinesascode.tekton.dev/source-branch'] != '' &&
+            pipelineRun.metadata.annotations['pipelinesascode.tekton.dev/branch'] != '' &&
+            // Drop one leading refs/heads/. replace() removes every copy, so a
+            // later refs/heads/ would make different branch names compare equal.
+            (
+              pipelineRun.metadata.annotations['pipelinesascode.tekton.dev/source-branch'].startsWith('refs/heads/') &&
+              !pipelineRun.metadata.annotations['pipelinesascode.tekton.dev/branch'].startsWith('refs/heads/')
+                ? pipelineRun.metadata.annotations['pipelinesascode.tekton.dev/source-branch'] == 'refs/heads/' + pipelineRun.metadata.annotations['pipelinesascode.tekton.dev/branch']
+                : (
+                    pipelineRun.metadata.annotations['pipelinesascode.tekton.dev/branch'].startsWith('refs/heads/') &&
+                    !pipelineRun.metadata.annotations['pipelinesascode.tekton.dev/source-branch'].startsWith('refs/heads/')
+                      ? pipelineRun.metadata.annotations['pipelinesascode.tekton.dev/branch'] == 'refs/heads/' + pipelineRun.metadata.annotations['pipelinesascode.tekton.dev/source-branch']
+                      : pipelineRun.metadata.annotations['pipelinesascode.tekton.dev/source-branch'] == pipelineRun.metadata.annotations['pipelinesascode.tekton.dev/branch']
+                  )
+            ) &&
+            // A comment rerun of a merge-queue branch stays pre-merge.
+            // After one leading refs/heads/, source-branch starting with
+            // gh-readonly-queue/ is not a pushed commit.
+            !(
+              pipelineRun.metadata.annotations['pipelinesascode.tekton.dev/source-branch'].startsWith('gh-readonly-queue/') ||
+              pipelineRun.metadata.annotations['pipelinesascode.tekton.dev/source-branch'].startsWith('refs/heads/gh-readonly-queue/')
+            ) &&
+            'pipelinesascode.tekton.dev/source-repo-url' in pipelineRun.metadata.annotations &&
+            'pipelinesascode.tekton.dev/repo-url' in pipelineRun.metadata.annotations &&
+            pipelineRun.metadata.annotations['pipelinesascode.tekton.dev/source-repo-url'] != '' &&
+            pipelineRun.metadata.annotations['pipelinesascode.tekton.dev/repo-url'] != '' &&
+            pipelineRun.metadata.annotations['pipelinesascode.tekton.dev/source-repo-url'] == pipelineRun.metadata.annotations['pipelinesascode.tekton.dev/repo-url']
+          ) ? priority('konflux-post-merge-build') :
         pacEventType == 'pull_request' ||
           pacEventType == "Merge_Request" ||
           pacEventType == 'test-comment' ||
           pacEventType == 'retest-comment' ||
           pacEventType == 'retest-all-comment' ||
-          pacEventType == 'ok-to-test-comment'  ? priority('konflux-pre-merge-build') :
+          pacEventType == 'ok-to-test-comment' ||
+          (
+            // A GitHub merge queue is labeled push, not GitLab Push. After one
+            // leading refs/heads/, that source-branch is pre-merge.
+            pacEventType == 'push' &&
+            has(pipelineRun.metadata.annotations) &&
+            'pipelinesascode.tekton.dev/source-branch' in pipelineRun.metadata.annotations &&
+            (
+              pipelineRun.metadata.annotations['pipelinesascode.tekton.dev/source-branch'].startsWith('gh-readonly-queue/') ||
+              pipelineRun.metadata.annotations['pipelinesascode.tekton.dev/source-branch'].startsWith('refs/heads/gh-readonly-queue/')
+            )
+          ) ? priority('konflux-pre-merge-build') :
         pacTestEventType == 'push' ? priority('konflux-post-merge-test') :
         pacTestEventType == 'pull_request' ||
           pacTestEventType == "Merge_Request" ||
