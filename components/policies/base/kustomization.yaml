@@ -12,3 +12,20 @@ resources:
   - kubearchive
   - kueue
   - build-resources
+
+# GeneratingPolicy is cluster-scoped, but Kustomize does not know the scope of
+# Kyverno custom resources and otherwise adds the namespace above.
+transformers:
+  - |-
+    apiVersion: builtin
+    kind: PatchTransformer
+    metadata:
+      name: remove-generating-policy-namespace
+    target:
+      group: policies.kyverno.io
+      version: v1
+      kind: GeneratingPolicy
+      name: init-ns-integration
+    patch: |-
+      - op: remove
+        path: /metadata/namespace
