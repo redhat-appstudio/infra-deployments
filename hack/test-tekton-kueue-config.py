@@ -2792,14 +2792,21 @@ TEST_COMBINATIONS: Dict[str, TestCombination] = {
     },
 }
 
-# Dev and ring-1 configs select the CVE class. Later production rings keep the
-# previous priority chain until this change is promoted.
+# Dev, ring-1, and ring-2 configs select the CVE class. Later production rings
+# keep the previous priority chain until this change is promoted.
 # Provider-specific title shapes are checked on the development config.
 _CVE_CONFIGS = (
     "development",
     "staging",
     "staging-kflux-stg-p02",
     "staging-multikueue-hub",
+    "production-kflux-fedora-01",
+    "production-kflux-lw-p01",
+    "production-kflux-osp-p01",
+    "production-kflux-rhel-p01",
+    "production-stone-prod-p01",
+    "production-kflux-prd-rh03",
+    "production-kflux-ocp-p01",
 )
 _CVE_SMOKE = (
     "cve_push_sha_title",
@@ -2833,12 +2840,29 @@ for _case in _CVE_DEV_ONLY:
         "pipelinerun_key": _case,
         "config_key": "development",
     }
-# Ring 1 has the GitLab Push, merge-queue, and pushed-commit comment rules.
-# Development keeps the previous event matching until that is promoted.
+# Ring 1 and ring 2 have the GitLab Push, merge-queue, and pushed-commit
+# comment rules. Development keeps the previous event matching until that
+# is promoted. kflux-ocp-p01 classifies retest comments only.
 _CVE_RING1_CONFIGS = (
     "staging",
     "staging-kflux-stg-p02",
     "staging-multikueue-hub",
+)
+_CVE_RING2_CONFIGS = (
+    "production-kflux-fedora-01",
+    "production-kflux-lw-p01",
+    "production-kflux-osp-p01",
+    "production-kflux-rhel-p01",
+    "production-stone-prod-p01",
+    "production-kflux-prd-rh03",
+    "production-kflux-ocp-p01",
+)
+_CVE_OCP_EXCLUDED_CASES = (
+    "cve_commit_comment_sha_title",
+    "cve_pr_comment_sha_title",
+    "commit_comment_plain",
+    "pr_comment_plain",
+    "cve_ok_to_test_matching_branches",
 )
 _CVE_RING1_CASES = (
     "cve_gitlab_push_sha_title",
@@ -2876,6 +2900,14 @@ _CVE_RING1_CASES = (
 )
 for _config_key in _CVE_RING1_CONFIGS:
     for _case in _CVE_RING1_CASES:
+        TEST_COMBINATIONS[f"{_case}__{_config_key}"] = {
+            "pipelinerun_key": _case,
+            "config_key": _config_key,
+        }
+for _config_key in _CVE_RING2_CONFIGS:
+    for _case in _CVE_RING1_CASES:
+        if _config_key == "production-kflux-ocp-p01" and _case in _CVE_OCP_EXCLUDED_CASES:
+            continue
         TEST_COMBINATIONS[f"{_case}__{_config_key}"] = {
             "pipelinerun_key": _case,
             "config_key": _config_key,
