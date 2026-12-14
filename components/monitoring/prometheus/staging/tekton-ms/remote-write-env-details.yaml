@@ -29,7 +29,7 @@
             |tekton_pipelines_controller_running_taskruns_throttled_by_node\
             |tekton_pipelines_controller_running_taskruns_throttled_by_quota"
         - action: LabelKeep
-          regex: "__name__|prometheus_replica|source_environment|source_cluster|namespace|job|instance|pipeline|status|task"
+          regex: "__name__|prometheus_replica|source_environment|source_cluster|namespace|job|instance|pipeline|status|task|reason"
     # Prometheus self-monitoring metrics
     - url: https://observatorium-mst.api.stage.openshift.com/api/metrics/v1/rhtap/api/v1/receive
       oauth2:
