@@ -4,3 +4,11 @@ kind: Kustomization
 resources:
   - base-snapshot
   - pipelines-as-code-es.yaml
+
+# TEMPORARY: remove once the base pac-controller 4Gi->8Gi change is
+# promoted into the ring-2 base-snapshot. See KONFLUX-16939 / KONFLUX-17089.
+patches:
+  - path: patches/bump-pac-controller-memory.yaml
+    target:
+      kind: TektonConfig
+      name: config
