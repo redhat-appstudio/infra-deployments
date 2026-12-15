@@ -31,7 +31,7 @@ spec:
                   # Deletes processed DependencyUpdateCheck CRs that are older than 48 hours.
                   NAMESPACE="mintmaker"
                   CUTOFF_DATE=$(date -u -d '48 hours ago' +"%Y-%m-%dT%H:%M:%SZ")
-                  CRS=$(oc get DependencyUpdateCheck -n $NAMESPACE \
+                  CRS=$(oc get dependencyupdatechecks.konflux-ci.dev -n $NAMESPACE \
                     --sort-by=.metadata.creationTimestamp \
                     -o custom-columns=NAME:.metadata.name,CREATION_TIMESTAMP:.metadata.creationTimestamp,PROCESSED:.metadata.annotations.mintmaker\\.konflux-ci\\.dev/processed \
                     --no-headers=true)
@@ -44,7 +44,7 @@ spec:
 
                     # Check if the creationTimestamp is older than 48 hours and processed annotation is true
                     if [[ "$CREATION_TIMESTAMP" < "$CUTOFF_DATE" && "$PROCESSED" == "true" ]]; then
-                      oc delete DependencyUpdateCheck "$NAME" -n $NAMESPACE
+                      oc delete dependencyupdatechecks.konflux-ci.dev "$NAME" -n $NAMESPACE
                       echo "Deleted DependencyUpdateCheck: $NAME"
                     fi
                   done <<< "$CRS"
