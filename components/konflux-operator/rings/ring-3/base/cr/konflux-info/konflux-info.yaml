@@ -7,8 +7,10 @@ spec:
     spec:
       clusterConfig:
         data:
+          additionalCBOMGenerationRulesImage: image-registry.openshift-image-registry.svc:5000/crypto-scanner/crypto-rules-image:latest
           allowCacheProxy: false
           allowPackageRegistryProxy: true
+          enableCBOMGenerationTask: true
           packageRegistryProxyBundlerUrl: https://artifact-registry-proxy.artifact-registry-proxy.svc.cluster.local/repository/rubygems-proxy
           packageRegistryProxyCargoUrl: https://artifact-registry-proxy.artifact-registry-proxy.svc.cluster.local/repository/cargo-proxy
           packageRegistryProxyGomodUrl: https://artifact-registry-proxy.artifact-registry-proxy.svc.cluster.local/repository/go-proxy
