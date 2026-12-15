@@ -12,7 +12,9 @@ metadata:
       access for fuse-overlayfs, and SETFCAP + SYS_CHROOT capabilities on
       buildah task pods to enable rootless builds while keeping seccomp
       enforcement enabled. Covers buildah-oci-ta, buildah-oci-ta-min, and
-      buildah-remote-oci-ta task variants.
+      buildah-remote-oci-ta task variants, and build-image-index, whose
+      step-build also shells out to buildah (manifest create) and needs the
+      same unshare.json profile (KONFLUX-17077).
 spec:
   background: false
   failurePolicy: Ignore
@@ -50,6 +52,17 @@ spec:
               selector:
                 matchLabels:
                   tekton.dev/task: buildah-remote-oci-ta
+              namespaceSelector:
+                matchLabels:
+                  konflux-ci.dev/type: tenant
+          - resources:
+              kinds:
+                - Pod
+              operations:
+                - CREATE
+              selector:
+                matchLabels:
+                  tekton.dev/task: build-image-index
               namespaceSelector:
                 matchLabels:
                   konflux-ci.dev/type: tenant
