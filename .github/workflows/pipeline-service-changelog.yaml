@@ -92,7 +92,7 @@ jobs:
             --jq ".[] | select(.body | contains(\"$MARKER\")) | .id" | head -n 1 || true)
           if [ -n "$ID" ]; then
             gh api --method PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$ID" \
-              -f body=@/tmp/changelog-failure-note.md
+              -F body=@/tmp/changelog-failure-note.md
           else
             gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body-file /tmp/changelog-failure-note.md
           fi

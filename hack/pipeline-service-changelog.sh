@@ -381,7 +381,7 @@ comment_id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" --pagi
 if [[ -n "$comment_id" ]]; then
     log "updating changelog comment $comment_id on $GITHUB_REPOSITORY#$PR_NUMBER"
     gh api --method PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$comment_id" \
-        -f body=@"$COMMENT_FILE"
+        -F body=@"$COMMENT_FILE"
 else
     log "creating changelog comment on $GITHUB_REPOSITORY#$PR_NUMBER"
     gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body-file "$COMMENT_FILE"
