@@ -2,7 +2,9 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
+  # Keep the inherited Route until the Ingress-owned Route is admitted and HTTPS is verified.
   - ../base
+  - kubearchive-api-server-ingress.yaml
 
 namespace: product-kubearchive
 
