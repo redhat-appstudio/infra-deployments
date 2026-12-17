@@ -26,7 +26,7 @@ These guides were generated using **AI assistance in a Cursor workspace** that h
 - `konflux-ci/e2e-tests` - End-to-end test suites and rules engine
 - `openshift/release` - OpenShift CI configuration and job definitions
 - `konflux-ci/architecture` - System architecture documentation
-- Various component repositories (build-service, integration-service, etc.)
+- Various component repositories (mintmaker, multi-platform-controller, etc.)
 
 **Why does this matter?** Many workflows involving infra-deployments span multiple repositories. For example:
 - The test selection rules that run on infra-deployments PRs are defined in `e2e-tests`

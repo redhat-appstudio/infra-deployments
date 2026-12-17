@@ -8,6 +8,9 @@ resources:
   - ../../base/monitoring-blackbox
   - ../../base/ca-bundle
 
+components:
+  - ../../k-components/deploy-to-staging-tenant-and-hub-clusters
+
 patchesStrategicMerge:
   - delete-applications.yaml
 
@@ -18,9 +21,3 @@ patches:
       kind: ApplicationSet
       version: v1alpha1
       name: kubelet-config
-  # Defer perf-team (tenant namespaces)
-  - path: exclude-perf-team-roks-clusters.yaml
-    target:
-      kind: ApplicationSet
-      version: v1alpha1
-      name: perf-team-prometheus-reader

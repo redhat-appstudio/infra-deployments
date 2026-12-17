@@ -1,0 +1,12 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- clair-in-ci-db-github-token-es.yaml
+- github-es.yaml
+- infra-deployments-pr-creator-es.yaml
+- konflux-ci-repo-creator-es.yaml
+- konflux-test-infra-es.yaml
+- quay-push-secret-konflux-ci-es.yaml
+- slack-webhook-notification-secret-es.yaml
+- snyk-shared-token-es.yaml
+namespace: konflux-ci

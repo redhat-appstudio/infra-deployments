@@ -14,7 +14,7 @@ The standard directory structure every component in infra-deployments must follo
    - 4.1 [Tier 1 — Component Base](#41-tier-1--component-base)
    - 4.2 [Tier 2 — Ring Base](#42-tier-2--ring-base)
    - 4.3 [Tier 3 — Cluster Overlay](#43-tier-3--cluster-overlay)
-   - 4.4 [Tier 4 — Features](#44-tier-4--features)
+   - 4.4 [Tier 4 — Opt-in components](#44-tier-4--opt-in-components)
 5. [File Conventions](#5-file-conventions)
    - 5.1 [File Naming](#51-file-naming)
    - 5.2 [One Resource Per File](#52-one-resource-per-file)
@@ -79,7 +79,7 @@ components/{component-name}/
 │       ├── controller-sm.yaml
 │       └── slo-alerts-pr.yaml
 │
-├── features/                           # TIER 4 (library — not a layer; referenced via components:)
+├── components/                         # TIER 4 opt-in library (referenced via components:)
 │   ├── rh-certs/
 │   │   └── kustomization.yaml
 │   ├── debug/
@@ -157,7 +157,7 @@ components/{component-name}/
 > 1. **What type of change is it?**
 >    - **Helm chart or image-based?** → **Kargo takes care of this automatically**. Kargo automatically detects when a new Helm chart or image is available based on the sources it has configured. The component's [PromotionTask](architecture.md#8-definitions) is defined to make the appropriate changes to the Tier 2 Kustomize file (e.g. external repo reference updates, overwrites to the `newTag` image field etc.) and then automatically open a PR with those changes.
 >    - **Manifest-based change?** → **Move on to question 2**
-> 2. **Does it differ across clusters?** 
+> 2. **Does it differ across clusters?**
 >    - **Yes, it differs between rings, but same across all clusters within a ring** → **Tier 2**. This covers **ring-authored configs** like ExternalSecret vault paths or feature flags — authored independently in each ring because the values differ (e.g., staging vault path ≠ production vault path). Changes should occur in the Tier 2 base folder `components/{component}/rings/ring-{N}/base/` because they apply uniformly to all clusters in the ring.
 >    - **Yes, it differs between individual clusters within the same ring** → **Tier 3**. This covers things like a webhook endpoint unique to one cluster, resource sizing for a differently-shaped cluster, a TLS certificate specific to one cluster's domain etc. Changes should occur in the Tier 3 cluster folder `components/{component}/rings/ring-{N}/{cluster}/` because they apply to a single cluster.
 >    - **No, the change will be applied to all clusters** → **Tier 1**. This covers all changes not covered by the previous answers.
@@ -175,7 +175,7 @@ Every component follows the same four tiers. Tiers can be minimal but must exist
 | **Tier 1** base/ | `components/{component}/base/` | Base resources used across all clusters | Component team — manual PR | ring-by-ring |
 | **Tier 2** ring base | `components/{c}/rings/ring-{N}/base/` | Ring-specific resources/patches and a snapshot of Tier 1 | images, Helm Charts, external repos — Kargo; everything else — manual PR | images, Helm Charts, external repos — ring-by-ring; everything else — None |
 | **Tier 3** cluster | `components/{c}/rings/ring-{N}/{cluster}/` | Only what differs between clusters in the same ring | Component team — manual PR | None |
-| **Tier 4** features | `components/{component}/features/{name}/` | Opt-in capabilities (certs, debug, HA). Referenced via `components:` in any tier's Kustomize file. | Component team — manual PR | None |
+| **Tier 4** opt-in | `components/{component}/components/{name}/` | Opt-in capabilities (certs, debug, HA). Referenced via `components:` in any tier's Kustomize file. | Component team — manual PR | None |
 
 ### 4.1 Tier 1 — Component Base
 
@@ -188,18 +188,15 @@ Resources that have a base definition shared by all clusters belong here: Deploy
 > When Tier 1 (`base/`) changes occur, they still follow a ring-by-ring rollout; Kargo promotes them via `base-snapshot/` — a copy of Tier 1's `base/` folder in each ring's Tier 2 `base/` folder - which is always copied from the previous ring (or Tier 1 if there is no previous ring) so changes never skip rings and are never deployed to more than one ring at a time. This also allows back-to-back manifest based changes to occur while one change has still not made it through all rings.
 
 ```yaml
-# components/build-service/base/kustomization.yaml
+# components/mintmaker/base/kustomization.yaml
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
 resources:
-- allow-argocd-to-manage-cr.yaml           # ArgoCD sync permission
-- monitoring.yaml                          # ServiceMonitors, alerts
-- rbac/                                    # Platform-level RBACs
-- build-pipeline-config/build-pipeline-config.yaml
-
-commonAnnotations:
-  argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+- cronjobs                                          # dependency-update and schedule-calculator CronJobs
+- rbac                                              # admin, maintainer, and schedule-calculator RBAC
+- redis-cache                                       # Redis deployment, service, PVC, and network policy
+- mintmaker-controller-manager-token-secret.yaml    # controller-manager service-account token
 ```
 
 Rules:
@@ -254,27 +251,47 @@ Promoted resources (image refs and base-snapshot) and ring-authored resources (E
 > Kargo promotes by updating `invariant/kustomization.yaml` (the `?ref=` and `images:` block). The CR components and `release-config.yaml` are ring-authored and not promoted — each ring defines its own values. See `components/konflux-operator/` for a concrete example.
 
 ```yaml
-# components/build-service/rings/ring-1/base/kustomization.yaml
+# components/mintmaker/rings/ring-1/base/kustomization.yaml
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
-
+labels:
+- pairs:
+    paas.redhat.com/appcode: MINT-001
 resources:
 - base-snapshot                                                    # ← Tier 1 reference: Kargo copies from ring to ring
-- external-secrets/                                                # ← ring-authored: Kargo ignores
-- https://github.com/konflux-ci/build-service/config/default?ref=04a4744  # ← promoted: upstream ref
-
-namespace: build-service
-
+- base-snapshot/external-secrets                                   # ← Tier 1 secrets, promoted with the snapshot
+- blackbox
+- mintmaker-plrs-rq.yaml
+- https://github.com/konflux-ci/mintmaker/config/default?ref=26eb8d6af9326769eb7fbc30f3045bc766d77a9b  # ← promoted: upstream ref
+- https://github.com/konflux-ci/mintmaker/config/renovate?ref=26eb8d6af9326769eb7fbc30f3045bc766d77a9b
+namespace: mintmaker
 images:                                                            # ← promoted: Kargo writes HERE
-- name: quay.io/konflux-ci/build-service
-  newName: quay.io/konflux-ci/build-service
-  newTag: 04a4744321a7fb747f796da783d51fc322aef598
-
-components:
-- ../../../features/rh-certs                                       # ← Tier 4 opt-in
-
+- name: quay.io/konflux-ci/mintmaker
+  newName: quay.io/konflux-ci/mintmaker
+  newTag: 26eb8d6af9326769eb7fbc30f3045bc766d77a9b
+- name: quay.io/konflux-ci/mintmaker-renovate-image
+  newName: quay.io/konflux-ci/mintmaker-renovate-image
+  newTag: c6fbae8ebf56c9ec3876a8efa9e5a5cd2ac8348f
+- name: quay.io/konflux-ci/mintmaker-schedule-calculator
+  newName: quay.io/konflux-ci/mintmaker-schedule-calculator
+  newTag: fae174000b799749e1a1725c08e1f5e6f6a805a1
+- name: quay.io/openshift/origin-cli
+  newName: quay.io/openshift/origin-cli
+  newTag: 4.22.0
+commonAnnotations:
+  argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+configMapGenerator:
+- name: controller-config
+  files:
+  - config.json
 patches:
-- path: patches/resource-limits-patch.yaml
+- path: patches/manager-mount-config-patch.yaml
+- path: patches/manager-set-resources-patch.yaml
+- path: patches/manager-enable-pprof-patch.yaml
+configurations:
+- kustomizeconfig.yaml
+components:
+- ../../../components/rh-certs                                     # ← opt-in certs
 ```
 
 Rules:
@@ -322,7 +339,7 @@ Rules:
 Each ring can contain multiple clusters. ArgoCD ApplicationSets point at Tier 3 — one directory per cluster within a ring. This layer pulls in the ring base (Tier 2) and adds only what truly differs between individual clusters in the same ring. If a value is the same for every cluster in the ring, it belongs in Tier 2 — not duplicated across Tier 3 directories. Tier 3 is narrower than it might seem: most environment-level config (secret vault paths, feature flags) is ring-level and belongs in Tier 2. Tier 3 is for cluster-specific overrides like a webhook endpoint unique to one cluster, resource sizing for a differently-shaped node, or a TLS certificate tied to a specific domain. ExternalSecret resources are defined in Tier 2; Tier 3 patches only cluster-specific fields such as a vault path segment that includes the cluster name.
 
 ```yaml
-# components/build-service/rings/ring-1/stone-stg-rh01/kustomization.yaml
+# components/mintmaker/rings/ring-1/stone-stg-rh01/kustomization.yaml
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
@@ -330,15 +347,12 @@ resources:
 - ../base                                                          # ← Tier 2
 
 patches:
-- path: patches/external-secret-path-patch.yaml                    # cluster-specific secret vault
+- path: patches/pipelines-as-code-secret-path-patch.yaml           # cluster-specific secret vault
   target:
     name: pipelines-as-code-secret
+    group: external-secrets.io
+    version: v1
     kind: ExternalSecret
-
-configMapGenerator:
-- name: webhook-config                                             # cluster-specific webhook endpoint
-  files:
-  - webhook-config.json
 ```
 
 Rules:
@@ -350,33 +364,17 @@ Rules:
 - **Adding a cluster** requires two steps: (1) create a subdirectory with a `kustomization.yaml` referencing `../base`, and (2) ensure the ArgoCD ApplicationSet generator includes the new cluster (see `argo-cd-apps/overlays/` for ring overlay definitions). Without step 2, the directory exists but ArgoCD won't create an Application for it.
 - **Removing a cluster** — reverse the process: remove the ArgoCD Application (or update the ApplicationSet generator), verify no active workloads remain, then delete the directory.
 
-### 4.4 Tier 4 — Features
+### 4.4 Tier 4 — Opt-in components
 
 **Opt-In Capabilities.**
 
-Kustomize Components for optional cross-cutting concerns. Any tier (1, 2, or 3) can opt in by adding a `components:` reference. Use for capabilities that not every ring or cluster needs — RH certificates, debug mode, high-availability patches, profiling. Features are never mandatory.
+Kustomize Components for optional cross-cutting concerns. Any tier (1, 2, or 3) can opt in by adding a `components:` reference. Use for capabilities that not every ring or cluster needs — RH certificates, debug mode, high-availability patches, profiling. These opt-ins are never mandatory.
 
-**Why not in `base/`?** Resources in Tier 1 apply to every ring and cluster unconditionally. Features exist separately because not all environments need them — `debug/` belongs only in Ring 0, `high-availability/` only in production rings, `rh-certs/` only on Red Hat-hosted clusters. Keeping them in `features/` lets each ring or cluster opt in selectively without forcing the capability on environments where it is unnecessary or harmful.
+**Why not in `base/`?** Resources in Tier 1 apply to every ring and cluster unconditionally. These opt-ins exist separately because not all environments need them — `debug/` belongs only in Ring 0, `high-availability/` only in production rings, `rh-certs/` only on Red Hat-hosted clusters. Keeping them in `components/` lets each ring or cluster opt in selectively without forcing the capability on environments where it is unnecessary or harmful.
 
-```yaml
-# components/build-service/features/rh-certs/kustomization.yaml
-apiVersion: kustomize.config.k8s.io/v1alpha1
-kind: Component                                                    # ← Kustomize Component, not Kustomization
+The Tier 4 directory is `components/` inside one component, for example `components/mintmaker/components/rh-certs/`. That is that component's Kustomize component library. It is a different directory from the repo-root `components/`, which holds every component.
 
-patches:
-- path: add-rh-certs-patch.yaml
-  target:
-    name: build-service-controller-manager
-    kind: Deployment
-
-configMapGenerator:
-- name: trusted-ca
-  options:
-    labels:
-      config.openshift.io/inject-trusted-cabundle: "true"
-
-namespace: build-service
-```
+A `components:` entry is a path relative to the kustomization file that lists it. `components/mintmaker/rings/ring-1/base/kustomization.yaml` lists `../../../components/rh-certs`, which resolves to `components/mintmaker/components/rh-certs`. The file there is `kind: Component`.
 
 Rules:
 
@@ -492,7 +490,7 @@ Rules:
 
 ## 6. Validation
 
-Before submitting a PR, verify that every tier builds successfully. Run `kustomize build` at the leaf (Tier 3) — this exercises the full chain (Tier 3 → Tier 2 → Tier 1 + Tier 4 features):
+Before submitting a PR, verify that every tier builds successfully. Run `kustomize build` at the leaf (Tier 3) — this exercises the full chain (Tier 3 → Tier 2 → Tier 1 + Tier 4 opt-in components):
 
 ```bash
 # Build a specific cluster overlay (Tier 3)

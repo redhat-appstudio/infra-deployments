@@ -1,0 +1,20 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: kueue-allow-egress-spoke-apiserver
+  namespace: openshift-kueue-operator
+spec:
+  podSelector:
+    matchLabels:
+      app.openshift.io/name: kueue
+      control-plane: controller-manager
+  policyTypes:
+    - Egress
+  egress:
+    - ports:
+        # kflux-spoke-stg-01a Kubernetes API
+        - protocol: TCP
+          port: 32252
+        # kflux-spoke-stg-01b Kubernetes API
+        - protocol: TCP
+          port: 30487

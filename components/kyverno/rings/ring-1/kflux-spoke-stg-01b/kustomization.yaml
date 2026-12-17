@@ -1,4 +1,31 @@
-# Not deployed to spoke clusters for now
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
-resources: []
+namespace: konflux-kyverno
+resources:
+- ../base
+generators:
+- kyverno-helm-generator.yaml
+images:
+- name: reg.kyverno.io/kyverno/background-controller
+  newName: quay.io/konflux-ci/kyverno/kyverno-background
+  newTag: 4174271de9ecbf59ed01bfdb7c285a9ef81f4e38
+- name: reg.kyverno.io/kyverno/cleanup-controller
+  newName: quay.io/konflux-ci/kyverno/kyverno-cleanup
+  newTag: 4174271de9ecbf59ed01bfdb7c285a9ef81f4e38
+- name: reg.kyverno.io/kyverno/kyverno
+  newName: quay.io/konflux-ci/kyverno/kyverno
+  newTag: 4174271de9ecbf59ed01bfdb7c285a9ef81f4e38
+- name: reg.kyverno.io/kyverno/kyverno-cli
+  newName: quay.io/konflux-ci/kyverno/kyverno-cli
+  newTag: 4174271de9ecbf59ed01bfdb7c285a9ef81f4e38
+- name: reg.kyverno.io/kyverno/kyvernopre
+  newName: quay.io/konflux-ci/kyverno/kyverno-init
+  newTag: 4174271de9ecbf59ed01bfdb7c285a9ef81f4e38
+# set resources to jobs
+patches:
+- path: job_resources.yaml
+  target:
+    group: batch
+    kind: Job
+    name: konflux-kyverno-migrate-resources
+    version: v1

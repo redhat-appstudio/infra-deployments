@@ -268,9 +268,9 @@
         <div class="critical-box">
             <h2>⚠️ Critical Understanding</h2>
             <p style="line-height: 1.7;">
-                When you open a PR in <strong>infra-deployments</strong>, the E2E tests DO NOT run all 7 test suites blindly! 
-                Instead, <strong>intelligent rules</strong> detect which components changed and run <strong>only the relevant tests</strong> 
-                plus a baseline "konflux" suite. This is crucial for fast CI and avoiding unnecessary test execution.
+                When you open a PR in <strong>infra-deployments</strong>, the rules engine reads the changed paths and sets a Ginkgo label filter.
+                A change under <code>components/multi-platform-controller/</code> or <code>components/pipeline-service/</code> adds that component's label.
+                Every other path, including <code>components/konflux-operator/</code>, gets the <strong>konflux</strong> label.
             </p>
             <p style="line-height: 1.7; margin-top: 15px;">
                 📚 <strong>Related Guides:</strong> <a href="visual-testing-flow.html" style="color: white; font-weight: bold; text-decoration: underline;">Complete Testing Flow</a> | 
@@ -364,48 +364,17 @@ func RunE2ETests() error {
             <h3 style="margin: 30px 0 20px 0; color: #2d3748; font-size: 1.5em;">📋 The Rules (From Real Code!)</h3>
             
             <div class="rule-box">
-                <div class="rule-title">Rule 1: Integration Component Changed</div>
+                <div class="rule-title">Operator-owned services</div>
                 <div class="rule-condition">
-                    <strong>IF:</strong> Files changed in <code>components/integration/**/*</code>
+                    Build, integration, release, image-controller, and enterprise-contract are configured under <code>components/konflux-operator/</code>. They do not have their own <code>components/&lt;service&gt;/</code> trees.
                 </div>
                 <div class="rule-action">
-                    THEN run tests with label: <span class="code-highlight">integration-service</span> + <span class="code-highlight">konflux</span>
+                    Changes there are not matched by a service-specific rule, so the default <span class="code-highlight">konflux</span> label is used.
                 </div>
             </div>
-            
+
             <div class="rule-box">
-                <div class="rule-title">Rule 2: Build Service Component Changed</div>
-                <div class="rule-condition">
-                    <strong>IF:</strong> Files changed in <code>components/build-service/**/*</code><br>
-                    <strong>BUT NOT:</strong> build-pipeline-config.yaml
-                </div>
-                <div class="rule-action">
-                    THEN run tests with label: <span class="code-highlight">build-service</span> + <span class="code-highlight">konflux</span>
-                </div>
-            </div>
-            
-            <div class="rule-box">
-                <div class="rule-title">Rule 3: Build Templates Changed</div>
-                <div class="rule-condition">
-                    <strong>IF:</strong> <code>components/build-service/base/build-pipeline-config/build-pipeline-config.yaml</code> changed
-                </div>
-                <div class="rule-action">
-                    THEN run tests with label: <span class="code-highlight">build-templates</span> + <span class="code-highlight">konflux</span>
-                </div>
-            </div>
-            
-            <div class="rule-box">
-                <div class="rule-title">Rule 4: Release Service Component Changed</div>
-                <div class="rule-condition">
-                    <strong>IF:</strong> Files changed in <code>components/release/**/*</code>
-                </div>
-                <div class="rule-action">
-                    THEN run tests with label: <span class="code-highlight">release-service</span> + <span class="code-highlight">konflux</span>
-                </div>
-            </div>
-            
-            <div class="rule-box">
-                <div class="rule-title">Rule 5: Multi-Platform Controller Changed</div>
+                <div class="rule-title">Rule 1: Multi-Platform Controller Changed</div>
                 <div class="rule-condition">
                     <strong>IF:</strong> Files changed in <code>components/multi-platform-controller/**/*</code>
                 </div>
@@ -413,29 +382,9 @@ func RunE2ETests() error {
                     THEN run tests with label: <span class="code-highlight">multi-platform</span> + <span class="code-highlight">konflux</span>
                 </div>
             </div>
-            
+
             <div class="rule-box">
-                <div class="rule-title">Rule 6: Enterprise Contract Changed</div>
-                <div class="rule-condition">
-                    <strong>IF:</strong> Files changed in <code>components/enterprise-contract/**/*</code>
-                </div>
-                <div class="rule-action">
-                    THEN run tests with label: <span class="code-highlight">ec</span> + <span class="code-highlight">konflux</span>
-                </div>
-            </div>
-            
-            <div class="rule-box">
-                <div class="rule-title">Rule 7: Image Controller Changed</div>
-                <div class="rule-condition">
-                    <strong>IF:</strong> Files changed in <code>components/image-controller/**/*</code>
-                </div>
-                <div class="rule-action">
-                    THEN run tests with label: <span class="code-highlight">image-controller</span> + <span class="code-highlight">konflux</span>
-                </div>
-            </div>
-            
-            <div class="rule-box">
-                <div class="rule-title">Rule 8: Pipeline Service Changed</div>
+                <div class="rule-title">Rule 2: Pipeline Service Changed</div>
                 <div class="rule-condition">
                     <strong>IF:</strong> Files changed in <code>components/pipeline-service/**/*</code>
                 </div>
@@ -481,109 +430,57 @@ func ExecuteInfraDeploymentsDefaultTestAction(rctx *rulesengine.RuleCtx) error {
             
             <div class="test-suite-grid">
                 <div class="test-suite-card">
-                    <h3>🏗️ build-service</h3>
-                    <p style="margin-bottom: 10px; color: #2d3748;">Tests in <code>tests/build/</code></p>
-                    <ul>
-                        <li>Build pipeline creation</li>
-                        <li>Container image builds</li>
-                        <li>Build service API</li>
-                        <li>Pipeline configuration</li>
-                    </ul>
-                </div>
-                
-                <div class="test-suite-card">
-                    <h3>📋 build-templates</h3>
-                    <p style="margin-bottom: 10px; color: #2d3748;">Tests in <code>tests/build/</code></p>
-                    <ul>
-                        <li>Pipeline templates</li>
-                        <li>Tekton task validation</li>
-                        <li>Bundle references</li>
-                        <li>Template parameters</li>
-                    </ul>
-                </div>
-                
-                <div class="test-suite-card">
-                    <h3>🔗 integration-service</h3>
-                    <p style="margin-bottom: 10px; color: #2d3748;">Tests in <code>tests/integration-service/</code></p>
-                    <ul>
-                        <li>Snapshot creation</li>
-                        <li>Integration test execution</li>
-                        <li>Status reporting to PRs</li>
-                        <li>GitLab integration</li>
-                    </ul>
-                </div>
-                
-                <div class="test-suite-card">
-                    <h3>🚀 release-service</h3>
-                    <p style="margin-bottom: 10px; color: #2d3748;">Tests in <code>tests/release/</code></p>
-                    <ul>
-                        <li>Release plan creation</li>
-                        <li>Quay.io pushes</li>
-                        <li>GitHub releases</li>
-                        <li>Release pipelines</li>
-                    </ul>
-                </div>
-                
-                <div class="test-suite-card">
                     <h3>🏗️ multi-platform</h3>
-                    <p style="margin-bottom: 10px; color: #2d3748;">Tests in <code>tests/build/</code></p>
+                    <p style="margin-bottom: 10px; color: #2d3748;">Label for <code>components/multi-platform-controller/</code></p>
                     <ul>
-                        <li>Multi-arch builds</li>
-                        <li>ARM64 builds</li>
-                        <li>ppc64le/s390x builds</li>
-                        <li>Build coordination</li>
+                        <li>Path: <code>components/multi-platform-controller/**/*</code></li>
+                        <li>Rule adds label <code>multi-platform</code></li>
+                        <li>The components rule also adds <code>konflux</code></li>
                     </ul>
                 </div>
-                
-                <div class="test-suite-card">
-                    <h3>🛡️ ec (Enterprise Contract)</h3>
-                    <p style="margin-bottom: 10px; color: #2d3748;">Tests in <code>tests/enterprise-contract/</code></p>
-                    <ul>
-                        <li>Policy enforcement</li>
-                        <li>SLSA attestations</li>
-                        <li>Security validation</li>
-                        <li>Compliance checks</li>
-                    </ul>
-                </div>
-                
-                <div class="test-suite-card">
-                    <h3>📦 image-controller</h3>
-                    <p style="margin-bottom: 10px; color: #2d3748;">Tests in component-specific suite</p>
-                    <ul>
-                        <li>Image repository setup</li>
-                        <li>Image promotion</li>
-                        <li>Registry operations</li>
-                        <li>Image metadata</li>
-                    </ul>
-                </div>
-                
+
                 <div class="test-suite-card">
                     <h3>⚙️ pipeline-service</h3>
-                    <p style="margin-bottom: 10px; color: #2d3748;">Tests in component-specific suite</p>
+                    <p style="margin-bottom: 10px; color: #2d3748;">Label for <code>components/pipeline-service/</code></p>
                     <ul>
-                        <li>Tekton pipeline runs</li>
-                        <li>Task execution</li>
-                        <li>Pipeline results</li>
-                        <li>Resource quotas</li>
+                        <li>Path: <code>components/pipeline-service/**/*</code></li>
+                        <li>Rule adds label <code>pipeline-service</code></li>
+                        <li>The components rule also adds <code>konflux</code></li>
                     </ul>
                 </div>
-                
-                <div class="test-suite-card" style="background: linear-gradient(135deg, #fff5f5 0%, #fed7d7 100%); border-color: #f56565;">
-                    <h3>🎯 konflux (ALWAYS RUNS)</h3>
-                    <p style="margin-bottom: 10px; color: #2d3748;">Tests in <code>tests/konflux-demo/</code></p>
+
+                <div class="test-suite-card">
+                    <h3>🛡️ ec (Enterprise Contract)</h3>
+                    <p style="margin-bottom: 10px; color: #2d3748;">Suite in <code>konflux-ci/e2e-tests/tests/enterprise-contract/</code></p>
                     <ul>
-                        <li>Basic user workflows</li>
-                        <li>Application creation</li>
-                        <li>Component onboarding</li>
-                        <li>End-to-end scenarios</li>
+                        <li>Ginkgo label: <code>ec</code></li>
+                        <li>Also labeled <code>pipeline</code> on individual contexts</li>
+                        <li>An infra-deployments PR selects it only when the filter includes <code>ec</code></li>
+                    </ul>
+                </div>
+
+                <div class="test-suite-card">
+                    <h3>⬆️ upgrade</h3>
+                    <p style="margin-bottom: 10px; color: #2d3748;">Suite in <code>konflux-ci/e2e-tests/tests/upgrade/</code></p>
+                    <ul>
+                        <li>Ginkgo label: <code>upgrade-verify</code></li>
+                        <li>Infra-deployments rules do not add this label</li>
+                    </ul>
+                </div>
+
+                <div class="test-suite-card" style="background: linear-gradient(135deg, #fff5f5 0%, #fed7d7 100%); border-color: #f56565;">
+                    <h3>🎯 konflux</h3>
+                    <p style="margin-bottom: 10px; color: #2d3748;">Label the rules engine sets for an infra-deployments PR</p>
+                    <ul>
+                        <li>Default rule sets the filter to <code>konflux</code></li>
+                        <li>Component rules add <code>konflux</code> beside their own label</li>
                     </ul>
                 </div>
             </div>
             
             <div class="important-note" style="margin-top: 30px;">
                 <strong>🎯 The "konflux" Label is ALWAYS Included!</strong>
-                No matter which component changed, the baseline "konflux" tests always run. This ensures basic 
-                functionality works even if you only changed a specific component. Think of it as a sanity check.
+                The components rule adds <code>konflux</code> next to the component label. The default rule sets the filter to <code>konflux</code> on its own.
             </div>
         </div>
         
@@ -592,29 +489,23 @@ func ExecuteInfraDeploymentsDefaultTestAction(rctx *rulesengine.RuleCtx) error {
             <h2 class="section-title">📚 Real-World Examples</h2>
             
             <div class="example-box">
-                <div class="example-title">Example 1: Renovate PR Updates build-service Image</div>
+                <div class="example-title">Example 1: Renovate PR Updates multi-platform-controller Image</div>
                 <div class="code-block" style="background: white; color: #2d3748; margin-top: 15px;">
-<span class="code-comment"># Files changed:</span>
-- components/build-service/development/kustomization.yaml
-- components/build-service/staging/base/kustomization.yaml
-- components/build-service/production/base/kustomization.yaml
+<span class="code-comment"># Files changed. Rings 2, 3, and 4 share tag 3401a48337cac91e0b98469559f0f2a10995f063.</span>
+<span class="code-comment"># Rings 0 and 1 use a different tag, so this PR leaves them alone.</span>
+- components/multi-platform-controller/rings/ring-2/base/kustomization.yaml
+- components/multi-platform-controller/rings/ring-3/base/kustomization.yaml
+- components/multi-platform-controller/rings/ring-4/base/kustomization.yaml
 
 <span class="code-comment"># Rules engine detects:</span>
-✓ InfraDeploymentsBuildServiceComponentChangeRule matches!
+✓ InfraDeploymentsMultiPlatformComponentChangeRule matches!
 
-<span class="code-comment"># Tests that run:</span>
-<span class="code-highlight">ginkgo --label-filter="build-service,konflux" ./tests/...</span>
+<span class="code-comment"># Label filter the rules set:</span>
+<span class="code-highlight">ginkgo --label-filter="multi-platform,konflux" ./tests/...</span>
 
-<span class="code-comment"># Test suites executed:</span>
-✓ tests/build/ (build-service label)
-✓ tests/konflux-demo/ (konflux label)
-
-<span class="code-comment"># Test suites SKIPPED:</span>
-✗ tests/integration-service/
-✗ tests/release/
-✗ tests/enterprise-contract/
-✗ tests/upgrade/
-✗ tests/load-tests/
+<span class="code-comment"># Suites still in konflux-ci/e2e-tests/tests, skipped by this filter:</span>
+✗ tests/enterprise-contract/ (label ec)
+✗ tests/upgrade/ (label upgrade-verify)
                 </div>
             </div>
             
@@ -622,47 +513,34 @@ func ExecuteInfraDeploymentsDefaultTestAction(rctx *rulesengine.RuleCtx) error {
                 <div class="example-title">Example 2: Manual PR Updates Monitoring Configuration</div>
                 <div class="code-block" style="background: white; color: #2d3748; margin-top: 15px;">
 <span class="code-comment"># Files changed:</span>
-- components/monitoring/prometheus/servicemonitor.yaml
-- components/monitoring/grafana/dashboard.json
+- components/monitoring/prometheus/development/kustomization.yaml
+- components/monitoring/grafana/development/dashboards/kueue/kueue.json
 
 <span class="code-comment"># Rules engine detects:</span>
 ✓ NO specific component rules match!
 ✓ InfraDeploymentsDefaultRule applies!
 
-<span class="code-comment"># Tests that run:</span>
+<span class="code-comment"># Label filter the rules set:</span>
 <span class="code-highlight">ginkgo --label-filter="konflux" ./tests/...</span>
 
-<span class="code-comment"># Test suites executed:</span>
-✓ tests/konflux-demo/ (konflux label ONLY)
-
-<span class="code-comment"># Why? Monitoring changes don't affect core functionality</span>
-<span class="code-comment"># so only baseline tests run!</span>
+<span class="code-comment"># Monitoring has no path rule of its own.</span>
                 </div>
             </div>
             
             <div class="example-box">
-                <div class="example-title">Example 3: PR Updates Multiple Components</div>
+                <div class="example-title">Example 3: PR Updates an Operator-Owned Service</div>
                 <div class="code-block" style="background: white; color: #2d3748; margin-top: 15px;">
 <span class="code-comment"># Files changed:</span>
-- components/build-service/base/deployment.yaml
-- components/integration/base/deployment.yaml
-- components/release/base/release-plan.yaml
+- components/konflux-operator/rings/ring-1/base/cr/build/kustomization.yaml
 
 <span class="code-comment"># Rules engine detects:</span>
-✓ InfraDeploymentsBuildServiceComponentChangeRule matches!
-✓ InfraDeploymentsIntegrationComponentChangeRule matches!
-✓ InfraDeploymentsReleaseServiceComponentChangeRule matches!
+✓ NO specific component rules match!
+✓ InfraDeploymentsDefaultRule applies!
 
-<span class="code-comment"># Tests that run:</span>
-<span class="code-highlight">ginkgo --label-filter="build-service,integration-service,release-service,konflux" ./tests/...</span>
+<span class="code-comment"># Label filter the rules set:</span>
+<span class="code-highlight">ginkgo --label-filter="konflux" ./tests/...</span>
 
-<span class="code-comment"># Test suites executed:</span>
-✓ tests/build/ (build-service label)
-✓ tests/integration-service/ (integration-service label)
-✓ tests/release/ (release-service label)
-✓ tests/konflux-demo/ (konflux label)
-
-<span class="code-comment"># This runs MORE tests because MORE components changed!</span>
+<span class="code-comment"># Operator CR changes are not covered by a service-specific path rule.</span>
                 </div>
             </div>
         </div>
@@ -701,22 +579,10 @@ func ExecuteInfraDeploymentsDefaultTestAction(rctx *rulesengine.RuleCtx) error {
                 <p style="color: #4a5568; margin-bottom: 10px;">Located in <code>konflux-ci/e2e-tests/tests/</code>:</p>
                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px;">
                     <div style="background: white; padding: 10px; border-radius: 5px; border-left: 3px solid #48bb78;">
-                        <strong>build/</strong><br><span style="font-size: 0.85em; color: #718096;">build-service, templates</span>
-                    </div>
-                    <div style="background: white; padding: 10px; border-radius: 5px; border-left: 3px solid #48bb78;">
-                        <strong>integration-service/</strong><br><span style="font-size: 0.85em; color: #718096;">integration tests</span>
-                    </div>
-                    <div style="background: white; padding: 10px; border-radius: 5px; border-left: 3px solid #48bb78;">
-                        <strong>release/</strong><br><span style="font-size: 0.85em; color: #718096;">release-service</span>
-                    </div>
-                    <div style="background: white; padding: 10px; border-radius: 5px; border-left: 3px solid #48bb78;">
-                        <strong>enterprise-contract/</strong><br><span style="font-size: 0.85em; color: #718096;">EC policy tests</span>
-                    </div>
-                    <div style="background: white; padding: 10px; border-radius: 5px; border-left: 3px solid #f56565;">
-                        <strong>konflux-demo/</strong><br><span style="font-size: 0.85em; color: #c53030; font-weight: bold;">ALWAYS RUNS</span>
+                        <strong>enterprise-contract/</strong><br><span style="font-size: 0.85em; color: #718096;">label ec</span>
                     </div>
                     <div style="background: white; padding: 10px; border-radius: 5px; border-left: 3px solid #a0aec0;">
-                        <strong>upgrade/</strong><br><span style="font-size: 0.85em; color: #718096;">Not for infra PRs</span>
+                        <strong>upgrade/</strong><br><span style="font-size: 0.85em; color: #718096;">label upgrade-verify, not selected for infra PRs</span>
                     </div>
                 </div>
             </div>

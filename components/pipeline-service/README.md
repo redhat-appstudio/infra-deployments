@@ -1,18 +1,11 @@
 # Configuring OpenShift Pipelines (the version of Tekton installed by the OpenShift Pipelines Operator) on Konflux
 
-**Migration Status**: In-Progress
-
 As of August, 2024, Konflux no longer uses the [deprecated 'Pipeline Service' repository](https://github.com/openshift-pipelines/pipeline-service/)
 as a base of the Tekton related configuration deployed on the various Konflux clusters.
 
-All the different Kubernetes base object and CRD instances reside in the various subdirectories here for each of
-the GitOPS overlays employed for Konflux in this repository.
+All the different Kubernetes base object and CRD instances reside in the various subdirectories here for each of the GitOPS overlays employed for Konflux in this repository.
 
-While the OpenShift Pipelines team will continue to provide assistance to questions from the Konflux community, 
-via slack messages to #forum-ocp-pipelines (public facing channel) or #team-ocp-pipeline or mentions in pull
-requests (@openshift-pipelines/pipelines or individual developer github handles), the expectation is that if 
-a Konflux development team needs an update to any Tekton related configuration, they will initiate the change
-and review with the OpenShift Pipelines team as needed.
+While the OpenShift Pipelines team will continue to provide assistance to questions from the Konflux community, via slack messages to #forum-ocp-pipelines (public facing channel) or #team-ocp-pipeline or mentions in pull requests (@openshift-pipelines/pipelines or individual developer github handles), the expectation is that if a Konflux development team needs an update to any Tekton related configuration, they will initiate the change and review with the OpenShift Pipelines team as needed.
 
 Configuration documentation:
 [Upstream configuration reference](https://tekton.dev/docs/pipelines/additional-configs/)
@@ -50,18 +43,11 @@ Deploys a dedicated namespace and RBAC used by Tekton Results end-to-end/smoke t
 | `testing-ns.yaml` | `Namespace` | Creates `plnsvc-tests` |
 | `testing-rbac.yaml` | `ServiceAccount` / `ClusterRoleBinding` / `RoleBinding` | Grants the 'tekton-results-tests' SA permissions in the 'tekton-results-readonly' `ClusterRole` and the 'konflux-pipeline-service' group permissions in the 'tekton-results-admin' `ClusterRole` |
 
+## Promoting Changes
 
-### Operator versus non-Operator Managed Clusters
+This component is a special case in terms of using the automatic ring deployments workflow. Unlike most other components, there are no images listed in the ring or cluster Kustomize files. This configuration allows image-based changes to be paired with manifest-based changes in the same [Freight](https://docs.kargo.io/user-guide/core-concepts#freight) by making manual changes to each resource's image reference in the `components/pipeline-service/base/` directory.
 
-Until the Konflux Operator is deployed to all clusters, some clusters' (those without the Konflux Operator) will have an additional `SecurityContextConstraint` resource present in the cluster's Kustomize file. On clusters that have the Konflux Operator deployed, this resource is managed by the operator.
-
-## Promotion Tactics
-
-This component is a special case in terms of using the automatic ring deployments workflow. Unlike most other components, there are no images listed in the ring or cluster Kustomize files. Image-based changes can still be automatically detected and promoted when a new image is available from the associated Quay repository, but this configuration allows image-based changes to be paired with manifest-based changes in the same [Freight](https://docs.kargo.io/user-guide/core-concepts#freight) by making changes to each resource's image reference in the `components/pipeline-service/base/` directory.
-
-Both image-based and manifest-based changes must follow the [Manifest-based Promotion Workflows](https://gitlab.cee.redhat.com/konflux/docs/sop/-/blob/main/infra/ring-deployments/component-promotions.md?ref_type=heads#manifest-based-promotion), with the exception that Kargo can automatically create the first PR in the `components/pipeline-service/base/` directory if it detects a new image.
-
-If an image-based change also requires the rollout of a new ring/cluster-level patch, a component owner must checkout the branch that Kargo creates and push the patch for that specific ring/cluster(s) before the auto-generated PR is approved and merged.
+Both image-based and manifest-based changes must follow the [Manifest-based Promotion Workflows](https://gitlab.cee.redhat.com/konflux/docs/sop/-/blob/main/infra/ring-deployments/component-promotions.md?ref_type=heads#manifest-based-promotion). If an image-based change also requires the rollout of a new ring/cluster-level patch, a component owner must checkout the branch that Kargo creates and push the patch for that specific ring/cluster(s) before the auto-generated PR is approved and merged.
 
 The following components reference images:
 
@@ -71,3 +57,14 @@ The following components reference images:
 - 'tekton-results-api' `Deployment` (`tekton-results/deployments/`)
 - 'tekton-results-api-for-watcher' `Deployment` (`tekton-results/deployments/`)
 - 'tekton-results-watcher' `Deployment` (`tekton-results/deployments/`)
+
+> The operator `Subscription`'s channel may also be changed as part of an promotion
+
+### Manual Promotions
+
+If Kargo is **not** functioning properly, a user will need to **manually execute** Kargo's workflow to promote the changes across the rings. Start with the **lowest** ring possible.
+
+1. Checkout a new branch of infra-deployments.
+2. Delete the `rings/ring-#/base/base-snapshot/` directory.
+3. Copy the `base/` directory from the commit with the desired changes into the `rings/ring-#/base/` directory and rename it `base-snapshot`
+4. Commit these changes, plus any necessary ring/cluster-level patches, and open a PR.

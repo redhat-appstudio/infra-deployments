@@ -1,0 +1,55 @@
+# build-pipeline-roks-scc derives an SCC grant from the subjects of
+# konflux-pipelines-runner-bindings. build-service creates that binding without ownership
+# metadata and does not validate its roleRef or other subjects on update, so a principal with
+# write access to it could add a build-pipeline-* service account that build-service never
+# provisioned and inherit the ROKS SCC. Lock the binding to build-service.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: protect-build-runner-binding.konflux-ci.dev
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+    - apiGroups:
+      - rbac.authorization.k8s.io
+      apiVersions:
+      - v1
+      operations:
+      - CREATE
+      - UPDATE
+      resources:
+      - rolebindings
+      scope: Namespaced
+  matchConditions:
+  - name: build-runner-binding
+    expression: object.metadata.name == 'konflux-pipelines-runner-bindings'
+  variables:
+  # build-service runs as build-service/build-service-controller-manager on these clusters;
+  # build-service-system/ is the namespace used by the operator-managed deployment. Allow both
+  # so the control survives the migration, plus cluster admins for break-glass.
+  - name: managedByBuildService
+    expression: >-
+      request.userInfo.username in [
+        'system:serviceaccount:build-service:build-service-controller-manager',
+        'system:serviceaccount:build-service-system:build-service-controller-manager'
+      ] ||
+      request.userInfo.groups.exists(g, g == 'system:masters' || g == 'system:cluster-admins')
+  validations:
+  - expression: variables.managedByBuildService
+    message: >-
+      konflux-pipelines-runner-bindings is managed by build-service. It must not be modified by
+      other principals because build-pipeline-roks-scc derives an SCC grant from its subjects.
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: protect-build-runner-binding.konflux-ci.dev
+spec:
+  policyName: protect-build-runner-binding.konflux-ci.dev
+  validationActions:
+  - Deny
+  matchResources:
+    namespaceSelector:
+      matchLabels:
+        konflux-ci.dev/type: tenant

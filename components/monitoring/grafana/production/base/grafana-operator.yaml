@@ -16,13 +16,17 @@ spec:
   source: community-operators
   sourceNamespace: openshift-marketplace
   config:
+    env:
+      # The production operator runs a single replica.
+      - name: ENABLE_LEADER_ELECTION
+        value: "false"
     resources:
       limits:
-        cpu: "400m"
+        cpu: "1000m"
         memory: "1Gi"
       requests:
-        cpu: "200m"
-        memory: "500Mi"
+        cpu: "500m"
+        memory: "750Mi"
 ---
 apiVersion: operators.coreos.com/v1
 kind: OperatorGroup

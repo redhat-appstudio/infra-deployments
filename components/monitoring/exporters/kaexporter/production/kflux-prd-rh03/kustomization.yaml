@@ -7,12 +7,8 @@ configMapGenerator:
     behavior: replace
     files:
       - slo-tiers.yaml=configs/slo-tiers.yaml
-
-patches:
-  - target:
-      kind: ExternalSecret
-      name: ka-kubearchive-credentials
-    patch: |
-      - op: replace
-        path: /spec/dataFrom/0/extract/key
-        value: stonesoup/production/monitoring/exporters/kaexporter/kflux-prd-rh03
+  - name: kaexporter-endpoint
+    namespace: konflux-o11y-exporters
+    behavior: merge
+    literals:
+      - ka-host=https://kubearchive-api-server-product-kubearchive.apps.kflux-prd-rh03.nnv1.p1.openshiftapps.com

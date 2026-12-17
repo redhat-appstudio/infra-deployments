@@ -44,6 +44,17 @@ kind: WorkloadPriorityClass
 metadata:
   annotations:
     argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+    # Wave 9: after the operator has installed CRDs, before tekton-kueue-config (wave 10).
+    argocd.argoproj.io/sync-wave: "9"
+  name: konflux-post-merge-cve-build
+value: 750
+description: "Priority for post-merge CVE-fix builds"
+---
+apiVersion: kueue.x-k8s.io/v1beta2
+kind: WorkloadPriorityClass
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
     argocd.argoproj.io/sync-wave: "10"
   name: konflux-post-merge-build
 value: 700
@@ -58,6 +69,17 @@ metadata:
   name: konflux-pre-merge-test
 value: 600
 description: "Priority for pre-merge tests"
+---
+apiVersion: kueue.x-k8s.io/v1beta2
+kind: WorkloadPriorityClass
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+    # Wave 9: after the operator has installed CRDs, before tekton-kueue-config (wave 10).
+    argocd.argoproj.io/sync-wave: "9"
+  name: konflux-pre-merge-cve-build
+value: 550
+description: "Priority for pre-merge CVE-fix builds"
 ---
 apiVersion: kueue.x-k8s.io/v1beta2
 kind: WorkloadPriorityClass

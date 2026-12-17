@@ -115,12 +115,12 @@ dynamicConfigs:
 # Static hosts configuration
 staticHosts:
   # PPC (from kflux-ocp-p01-ppc-workspace-wdc)
-  ppc64le-pi-static-x0:
-    address: "10.130.72.76"
-    concurrency: "8"
-    platform: "linux/ppc64le"
-    secret: "ibm-ppc64le-ssh-key-wdc"
-    user: "root"
+  # ppc64le-pi-static-x0:
+  #   address: "10.130.72.76"
+  #   concurrency: "8"
+  #   platform: "linux/ppc64le"
+  #   secret: "ibm-ppc64le-ssh-key-wdc"
+  #   user: "root"
 
   ppc64le-pi-static-x1:
     address: "10.130.72.93"
@@ -192,7 +192,21 @@ staticHosts:
     secret: "ibm-ppc64le-ssh-key-wdc"
     user: "root"
 
- # s390
+  ppc64le-pi-static-x11:
+    address: "10.130.72.94"
+    concurrency: "8"
+    platform: "linux/ppc64le"
+    secret: "ibm-ppc64le-ssh-key-wdc"
+    user: "root"
+
+  ppc64le-pi-static-x12:
+    address: "10.130.72.80"
+    concurrency: "8"
+    platform: "linux/ppc64le"
+    secret: "ibm-ppc64le-ssh-key-wdc"
+    user: "root"
+
+  # s390x
   s390x-static-1:
     address: "10.130.85.132"
     concurrency: "4"
@@ -364,6 +378,13 @@ staticHosts:
 
   s390x-static-25:
     address: "10.130.133.25"
+    concurrency: "4"
+    platform: "linux/s390x"
+    secret: "ibm-s390x-ssh-key-fra"
+    user: "cloud-user"
+
+  s390x-static-26:
+    address: "10.130.133.29"
     concurrency: "4"
     platform: "linux/s390x"
     secret: "ibm-s390x-ssh-key-fra"

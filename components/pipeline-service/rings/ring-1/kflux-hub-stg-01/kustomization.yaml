@@ -4,6 +4,9 @@ kind: Kustomization
 resources:
   - ../base
 
+components:
+  - ../../../../kueue/rings/ring-1/base/pipelines-operator/hub
+
 patches:
   # ExternalSecret patches
   - target:
@@ -47,6 +50,9 @@ patches:
       - op: replace
         path: /spec/chain/builddefinition.buildtype
         value: https://tekton.dev/chains/v2/slsa-tekton
+      - op: add
+        path: /spec/result/options/deployments/tekton-results-watcher/spec/replicas
+        value: 1
   - target:
       kind: TektonConfig
       name: config

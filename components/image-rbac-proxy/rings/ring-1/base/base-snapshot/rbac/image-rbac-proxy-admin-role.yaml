@@ -27,6 +27,17 @@ rules:
       - delete
 
   - apiGroups:
+      - apps
+    resources:
+      - deployments
+    resourceNames:
+      - image-rbac-proxy
+      - "$(DEX_DEPLOYMENT_NAME)"
+    verbs:
+      - get
+      - patch
+
+  - apiGroups:
       - route.openshift.io
     resources:
       - routes
@@ -36,3 +47,18 @@ rules:
       - watch
       - update
       - patch
+
+  # Allow cmctl renew (UpdateStatus on Certificate)
+  - apiGroups:
+      - cert-manager.io
+    resources:
+      - certificates
+    verbs:
+      - get
+      - list
+  - apiGroups:
+      - cert-manager.io
+    resources:
+      - certificates/status
+    verbs:
+      - update

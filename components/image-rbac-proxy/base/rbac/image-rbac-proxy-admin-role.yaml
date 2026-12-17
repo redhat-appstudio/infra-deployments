@@ -47,3 +47,18 @@ rules:
       - watch
       - update
       - patch
+
+  # Allow cmctl renew (UpdateStatus on Certificate)
+  - apiGroups:
+      - cert-manager.io
+    resources:
+      - certificates
+    verbs:
+      - get
+      - list
+  - apiGroups:
+      - cert-manager.io
+    resources:
+      - certificates/status
+    verbs:
+      - update

@@ -1,0 +1,30 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: trust-manager-tracking-cleanup-stone-stage-p01
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - list:
+        elements:
+          - server: https://api.stone-stage-p01.hpmt.p1.openshiftapps.com:6443
+  ignoreApplicationDifferences:
+    - name: trust-manager-tracking-cleanup-stone-stage-p01
+      jsonPointers:
+        - /spec/source/kustomize/patches
+  template:
+    metadata:
+      name: trust-manager-tracking-cleanup-stone-stage-p01
+      labels:
+        app.kubernetes.io/part-of: trust-manager
+    spec:
+      project: default
+      source:
+        repoURL: https://github.com/redhat-appstudio/infra-deployments.git
+        targetRevision: main
+        path: components/trust-manager/migration/stone-stage-p01
+        kustomize: {}
+      destination:
+        namespace: cert-manager
+        server: '{{.server}}'

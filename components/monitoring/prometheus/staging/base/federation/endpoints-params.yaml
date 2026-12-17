@@ -158,6 +158,7 @@
     - '{__name__="kube_pod_container_status_waiting_reason", namespace!~".*-tenant|openshift-.*|kube-.*|mintmaker"}'
     - '{__name__="kube_pod_container_status_waiting_reason", namespace="mintmaker", pod!~"renovate.*"}'
     - '{__name__="kube_pod_container_status_waiting_reason", namespace=~"rhtap-releng-tenant"}'
+    - '{__name__="kube_pod_container_status_waiting_reason", namespace="openshift-pipelines", reason=~"ImagePullBackOff|ErrImagePull"}'
     - '{__name__="kube_pod_container_resource_requests", namespace="appstudio-grafana", resource=~"cpu|memory"}'
     - '{__name__="kube_pod_container_resource_limits", namespace=~"release-service|rhtap-releng-tenant|konflux-operator"}'
     - '{__name__="kube_pod_container_status_terminated_reason", namespace=~"release-service|openshift-etcd|openshift-kube-apiserver|build-service|image-controller|integration-service|konflux-ui|konflux-kite|product-kubearchive|product-kubearchive-logging|openshift-kueue-operator|tekton-kueue|multi-platform-controller|namespace-lister|openshift-pipelines|tekton-results|project-controller|smee|smee-client"}'
@@ -336,6 +337,19 @@
     - '{__name__="node_memory_MemAvailable_bytes"}'
     - '{__name__="cluster_ram_requested_perc"}'
     - '{__name__="node_memory_pressured_perc"}'
+
+    ## Cluster Autoscaler Metrics
+    # Scale-down / scale-up health, consumed by the cluster_autoscaler_alerts
+    # rule group in redhat-appstudio/o11y (KFLUXINFRA-1219). ~16 series/cluster.
+    - '{__name__="cluster_autoscaler_unremovable_nodes_count"}'
+    - '{__name__="cluster_autoscaler_scaled_down_nodes_total"}'
+    - '{__name__="cluster_autoscaler_unschedulable_pods_count"}'
+    - '{__name__="cluster_autoscaler_failed_scale_ups_total"}'
+    - '{__name__="cluster_autoscaler_cluster_safe_to_autoscale"}'
+    # Required by the proactive-scaler branch of the UnschedulablePods alert
+    # (KFLUXINFRA-2956), which has never been able to evaluate without them.
+    - '{__name__="cluster_autoscaler_nodes_count"}'
+    - '{__name__="cluster_autoscaler_max_nodes_count"}'
 
     ## Miscellaneous Metrics
     - '{__name__="platform:hypershift_hostedclusters:max"}'

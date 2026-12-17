@@ -1,0 +1,50 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: konflux-ci
+spec:
+  generators:
+  - merge:
+      mergeKeys:
+      - nameNormalized
+      generators:
+      - clusters:
+          selector:
+            matchLabels:
+              appstudio.redhat.com/konflux-ci: 'true'
+          values:
+            sourceRoot: components/konflux-ci-rd
+            ring: ring-1
+            clusterDir: base
+      - list:
+          elements: []
+  template:
+    metadata:
+      name: konflux-ci-{{nameNormalized}}
+    spec:
+      project: default
+      source:
+        path: '{{values.sourceRoot}}/rings/{{values.ring}}/{{values.clusterDir}}'
+        repoURL: https://github.com/redhat-appstudio/infra-deployments.git
+        targetRevision: main
+      destination:
+        namespace: konflux-ci
+        server: '{{server}}'
+      ignoreDifferences:
+      - group: ''
+        kind: ServiceAccount
+        name: konflux-ci-sa
+        jqPathExpressions:
+        - .imagePullSecrets[] | select(.name | startswith("konflux-ci-sa-dockercfg"))
+      syncPolicy:
+        # automated:
+        #   prune: true
+        #   selfHeal: true
+        syncOptions:
+        - CreateNamespace=true
+        retry:
+          limit: -1
+          backoff:
+            duration: 10s
+            factor: 2
+            maxDuration: 3m

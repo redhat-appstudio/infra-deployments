@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: notification-controller-controller-manager
+  annotations:
+    # Staging SNS publish role from KFLUXINFRA-5119 / konflux-iac !478
+    eks.amazonaws.com/role-arn: arn:aws:iam::663944276957:role/staging-notification-controller-sns-role

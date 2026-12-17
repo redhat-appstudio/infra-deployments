@@ -79,7 +79,6 @@
       - cert-manager
       - cost-management
       - knative-eventing
-      - kubearchive
       - monitoring/prometheus
 
     templated_rd_components:
@@ -88,6 +87,7 @@
       - image-rbac-proxy
       - konflux-kite
       - konflux-operator
+      - kubearchive
       - kueue
       - kyverno
       - mintmaker
@@ -107,7 +107,6 @@
     argo_cd_app_files:
       - "{{ dst }}/argo-cd-apps/base/all-clusters/infra-deployments/monitoring-workload-prometheus/monitoring-workload-prometheus.yaml"
       - "{{ dst }}/argo-cd-apps/base/member/infra-deployments/cert-manager/cert-manager.yaml"
-      - "{{ dst }}/argo-cd-apps/base/member/infra-deployments/kubearchive/kubearchive.yaml"
       - "{{ dst }}/argo-cd-apps/base/member/infra-deployments/proactive-scaler/proactive-scaler.yaml"
 
     expected_vault_secrets:
@@ -118,14 +117,6 @@
       - 'stonesoup/{{ env }}/platform/terraform/generated/{{ shortname }}/tekton-bucket'
       - 'stonesoup/{{ env }}/platform/terraform/generated/{{ shortname }}/aws-ssh-key'
       - 'stonesoup/{{ env }}/platform/terraform/generated/{{ shortname }}/aws-account'
-
-    github_commit_vars:
-      - slug: openshift-pipelines/tektoncd-results-for-konflux
-        varname: commit_id_tektoncd_results_for_konflux
-      - slug: openshift-pipelines/pipeline-service-exporter
-        varname: commit_id_pipeline_service_exporter
-      - slug: konflux-ci/multi-platform-controller
-        varname: commit_id_multi_platform_controller
 
   pre_tasks:
     - name: Load variable values from file if provided
@@ -174,7 +165,7 @@
       tags: [applicationsets]
       include_tasks: tasks/k-components.yaml
 
-    - name: Wire konflux-operator (exclude legacy services, onboard operator AppSet)
+    - name: Wire konflux-operator
       tags: [applicationsets]
       include_tasks: tasks/konflux-operator.yaml
 

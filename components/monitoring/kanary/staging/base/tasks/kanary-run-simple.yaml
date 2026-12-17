@@ -17,6 +17,10 @@ spec:
     - name: release-managed-namespace
       type: string
       default: "managed-konflux-perfscale-tenant"
+    - name: release-policy
+      type: string
+      default: "tmp-onboard-policy"
+      description: "Existing release policy name. Leave empty to skip release validation."
     # Pre-existing resource names
     - name: application-name
       type: string
@@ -67,6 +71,8 @@ spec:
           value: $(params.tenant-namespace)
         - name: RELEASE_MANAGED_NAMESPACE
           value: $(params.release-managed-namespace)
+        - name: RELEASE_POLICY
+          value: $(params.release-policy)
         - name: SERVER_API_URL
           value: $(params.member-cluster)
         - name: RELEASE_MANAGED_TOKEN

@@ -1,0 +1,90 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: p01-trust-manager-tracking-cleanup.konflux-ci.dev
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    # Spell out API defaults so the helper can compare the complete live specs.
+    matchPolicy: Equivalent
+    namespaceSelector: {}
+    objectSelector: {}
+    resourceRules:
+    - apiGroups: ["rbac.authorization.k8s.io"]
+      apiVersions: ["v1"]
+      operations: ["*"]
+      resources: ["roles", "rolebindings", "clusterroles", "clusterrolebindings"]
+      scope: "*"
+    - apiGroups: ["admissionregistration.k8s.io"]
+      apiVersions: ["v1"]
+      operations: ["*"]
+      resources: ["validatingwebhookconfigurations"]
+      scope: "*"
+  matchConditions:
+  - name: cleanup-service-account
+    expression: >-
+      request.userInfo.username ==
+      'system:serviceaccount:cert-manager:trust-manager-tracking-cleanup'
+  variables:
+  - name: trackingKey
+    expression: "'argocd.argoproj.io/tracking-id'"
+  - name: expectedTracking
+    expression: >-
+      'trust-manager-stone-stage-p01:' + request.kind.group + '/' +
+      request.kind.kind + ':cert-manager/' + request.name
+  - name: before
+    expression: "has(oldObject.metadata.annotations) ? oldObject.metadata.annotations : {}"
+  - name: after
+    expression: "has(object.metadata.annotations) ? object.metadata.annotations : {}"
+  # The API server removes the deleted annotation's field ownership, including empty
+  # ancestor entries. Compare the remaining manager identities and owned fields.
+  - name: remainingOwnership
+    expression: |
+      [oldObject, object].map(o, o.metadata.?managedFields.orValue([]).map(e, [
+        e.transformMap(k, v, k != 'fieldsV1', v),
+        e.fieldsV1.transformMap(k, v, k != 'f:metadata', v),
+        e.fieldsV1[?'f:metadata'].orValue(dyn({})).transformMap(k, v, k != 'f:annotations', v),
+        e.fieldsV1[?'f:metadata'][?'f:annotations'].orValue(dyn({})).transformMap(k, v,
+          k != 'f:' + variables.trackingKey && (k != '.' || size(variables.after) > 0), v)
+      ]).filter(row, size(row[1]) + size(row[2]) + size(row[3]) > 0))
+  validations:
+  - expression: >-
+      request.operation == 'UPDATE' && (
+        (has(request.namespace) && request.namespace == 'cert-manager' &&
+         request.kind.kind in ['Role', 'RoleBinding'] &&
+         request.name in ['trust-manager', 'trust-manager:leaderelection']) ||
+        ((!has(request.namespace) || request.namespace == '') && (
+          (request.kind.kind == 'ClusterRole' &&
+           request.name in ['trust-manager', 'trust-manager-cluster-view']) ||
+          (request.kind.kind in ['ClusterRoleBinding', 'ValidatingWebhookConfiguration'] &&
+           request.name == 'trust-manager'))))
+    message: The cleanup account may update only the eight retained P01 resources.
+  - expression: >-
+      variables.trackingKey in variables.before &&
+      variables.before[variables.trackingKey] == variables.expectedTracking &&
+      !(variables.trackingKey in variables.after) &&
+      size(variables.after) + 1 == size(variables.before) &&
+      variables.after.all(k, k in variables.before && variables.after[k] == variables.before[k])
+    message: Remove only the expected P01 Argo CD tracking annotation.
+  - expression: >-
+      oldObject.all(k, k == 'metadata' || (k in object && object[k] == oldObject[k])) &&
+      object.all(k, k in oldObject)
+    message: All fields outside metadata must stay unchanged.
+  - expression: >-
+      oldObject.metadata.all(k, k in ['annotations', 'managedFields'] ||
+        (k in object.metadata && object.metadata[k] == oldObject.metadata[k])) &&
+      object.metadata.all(k, k in ['annotations', 'managedFields'] || k in oldObject.metadata)
+    message: All other metadata must stay unchanged.
+  - expression: >-
+      variables.remainingOwnership[0] == variables.remainingOwnership[1] &&
+      object.metadata.?managedFields.orValue([]).all(e,
+        !('f:' + variables.trackingKey in e.fieldsV1[?'f:metadata'][?'f:annotations'].orValue(dyn({}))))
+    message: Field ownership outside the removed annotation must stay unchanged.
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: p01-trust-manager-tracking-cleanup.konflux-ci.dev
+spec:
+  policyName: p01-trust-manager-tracking-cleanup.konflux-ci.dev
+  validationActions: [Deny]
