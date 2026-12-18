@@ -21,4 +21,7 @@ chown fedora /home/fedora/.ssh/authorized_keys
 chmod 600 /home/fedora/.ssh/authorized_keys
 chmod 700 /home/fedora/.ssh
 restorecon -r /home/fedora
+
+systemctl unmask sshd.service sshd.socket || true
+systemctl enable --now sshd.service
 EOF

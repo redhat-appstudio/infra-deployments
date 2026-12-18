@@ -11,6 +11,12 @@ Content-Disposition: attachment; filename="cloud-config.txt"
 #cloud-config
 cloud_final_modules:
   - [scripts-user, always]
+bootcmd:
+  # MPC treats the host as ready when TCP :22 answers. Hold sshd down until
+  # scripts-user (the init script) unmasks it. Mask so a later package
+  # scriptlet cannot start sshd before that.
+  - systemctl mask --now sshd
+  - systemctl stop sshd
 
 --//
 Content-Type: text/x-shellscript; charset="us-ascii"
