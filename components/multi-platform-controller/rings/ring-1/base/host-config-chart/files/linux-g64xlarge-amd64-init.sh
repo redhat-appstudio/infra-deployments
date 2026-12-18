@@ -58,5 +58,6 @@ chmod a+rw /etc/cdi/nvidia.yaml
 chmod a+rw /var/run/cdi/nvidia.yaml
 
 # Open port 22 only after GPU setup so MPC's readiness check means the host is ready
-systemctl unmask sshd.service sshd.socket || true
+systemctl unmask sshd.service
+systemctl unmask sshd.socket || true
 systemctl enable --now sshd.service

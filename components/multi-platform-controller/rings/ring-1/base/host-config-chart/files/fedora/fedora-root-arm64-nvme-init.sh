@@ -26,6 +26,7 @@ chmod 600 /home/fedora/.ssh/authorized_keys
 chmod 700 /home/fedora/.ssh
 restorecon -r /home/fedora
 
-systemctl unmask sshd.service sshd.socket || true
+systemctl unmask sshd.service
+systemctl unmask sshd.socket || true
 systemctl enable --now sshd.service
 EOF
