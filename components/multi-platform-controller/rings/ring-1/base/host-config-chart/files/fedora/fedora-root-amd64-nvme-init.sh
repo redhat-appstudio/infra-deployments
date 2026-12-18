@@ -3,7 +3,7 @@
 # The `fedora` user doesn't have permissions to execute the following commands directly.
 # It needs to escalate via sudo.
 
-sudo bash << EOF
+sudo bash -e << EOF
 # Format and mount NVMe disk
 mkfs -t xfs /dev/nvme1n1
 mount /dev/nvme1n1 /home
