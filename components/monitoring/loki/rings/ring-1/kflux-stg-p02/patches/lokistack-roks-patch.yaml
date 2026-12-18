@@ -1,0 +1,13 @@
+---
+apiVersion: loki.grafana.com/v1
+kind: LokiStack
+metadata:
+  name: logging-loki
+  namespace: openshift-logging
+spec:
+  storage:
+    secret:
+      # IBM COS has no IRSA; HMAC keys arrive via ExternalSecret
+      credentialMode: static
+  # gp3 does not exist on ROKS
+  storageClassName: ibmc-vpc-block-metro-retain-10iops-tier
