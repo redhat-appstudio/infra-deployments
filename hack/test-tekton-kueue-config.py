@@ -2792,7 +2792,7 @@ TEST_COMBINATIONS: Dict[str, TestCombination] = {
     },
 }
 
-# Dev, ring-1, and ring-2 configs select the CVE class. Later production rings
+# Dev, ring-1, ring-2 and ring-3 configs select the CVE class. Later production rings
 # keep the previous priority chain until this change is promoted.
 # Provider-specific title shapes are checked on the development config.
 _CVE_CONFIGS = (
@@ -2807,6 +2807,8 @@ _CVE_CONFIGS = (
     "production-stone-prod-p01",
     "production-kflux-prd-rh03",
     "production-kflux-ocp-p01",
+    "production",
+    "production-stone-prod-p02",
 )
 _CVE_SMOKE = (
     "cve_push_sha_title",
@@ -2856,6 +2858,10 @@ _CVE_RING2_CONFIGS = (
     "production-stone-prod-p01",
     "production-kflux-prd-rh03",
     "production-kflux-ocp-p01",
+)
+_CVE_RING3_CONFIGS = (
+    "production",
+    "production-stone-prod-p02",
 )
 _CVE_OCP_EXCLUDED_CASES = (
     "cve_commit_comment_sha_title",
@@ -2908,6 +2914,12 @@ for _config_key in _CVE_RING2_CONFIGS:
     for _case in _CVE_RING1_CASES:
         if _config_key == "production-kflux-ocp-p01" and _case in _CVE_OCP_EXCLUDED_CASES:
             continue
+        TEST_COMBINATIONS[f"{_case}__{_config_key}"] = {
+            "pipelinerun_key": _case,
+            "config_key": _config_key,
+        }
+for _config_key in _CVE_RING3_CONFIGS:
+    for _case in _CVE_RING1_CASES:
         TEST_COMBINATIONS[f"{_case}__{_config_key}"] = {
             "pipelinerun_key": _case,
             "config_key": _config_key,
