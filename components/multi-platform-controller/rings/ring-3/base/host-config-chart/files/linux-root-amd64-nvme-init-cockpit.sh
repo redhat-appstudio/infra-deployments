@@ -27,6 +27,13 @@ install_cockpit_selinux() {
             2>/dev/null > /dev/kmsg || true
     fi
 }
+
+# MPC treats the host as ready when TCP :22 answers. Stop sshd for the
+# rest of this script so provision cannot start during dnf/bind-mounts.
+# Mask so a package scriptlet cannot bring it back.
+systemctl mask --now sshd.service
+systemctl mask --now sshd.socket || true
+
 install_cockpit_selinux
 
 
@@ -51,3 +58,6 @@ chown ec2-user /home/ec2-user/.ssh/authorized_keys
 chmod 600 /home/ec2-user/.ssh/authorized_keys
 chmod 700 /home/ec2-user/.ssh
 restorecon -r /home/ec2-user
+
+systemctl unmask sshd.service sshd.socket || true
+systemctl enable --now sshd.service
