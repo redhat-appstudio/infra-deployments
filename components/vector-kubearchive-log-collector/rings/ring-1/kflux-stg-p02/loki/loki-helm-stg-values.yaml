@@ -137,7 +137,7 @@ loki:
 ingester:
   replicas: 3
   autoscaling:
-    enabled: true
+    enabled: false
   zoneAwareReplication:
     enabled: true
   maxUnavailable: 1
@@ -168,6 +168,8 @@ querier:
   replicas: 3
   autoscaling:
     enabled: true
+    minReplicas: 3
+    maxReplicas: 5
   maxUnavailable: 1
   resources:
     requests:
