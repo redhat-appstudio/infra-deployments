@@ -329,6 +329,19 @@
     - '{__name__="master_node:container_cpu_usage_seconds_total_non_tenant:sum"}'
     - '{__name__="master_node:kube_node_status_capacity_cpu:sum"}'
 
+    ## Cluster Autoscaler Metrics
+    # Scale-down / scale-up health, consumed by the cluster_autoscaler_alerts
+    # rule group in redhat-appstudio/o11y (KFLUXINFRA-1219). ~16 series/cluster.
+    - '{__name__="cluster_autoscaler_unremovable_nodes_count"}'
+    - '{__name__="cluster_autoscaler_scaled_down_nodes_total"}'
+    - '{__name__="cluster_autoscaler_unschedulable_pods_count"}'
+    - '{__name__="cluster_autoscaler_failed_scale_ups_total"}'
+    - '{__name__="cluster_autoscaler_cluster_safe_to_autoscale"}'
+    # Required by the proactive-scaler branch of the UnschedulablePods alert
+    # (KFLUXINFRA-2956), which has never been able to evaluate without them.
+    - '{__name__="cluster_autoscaler_nodes_count"}'
+    - '{__name__="cluster_autoscaler_max_nodes_count"}'
+
     ## Miscellaneous Metrics
     - '{__name__="platform:hypershift_hostedclusters:max"}'
     - '{__name__="redis_node_memory_usage_perc"}'
