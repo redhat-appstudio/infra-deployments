@@ -11,6 +11,11 @@
         spec:
           containers:
           - name: pac-controller
+            env:
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: "http://open-telemetry-opentelemetry-collector.konflux-otel.svc.cluster.local:4317"
+            - name: OTEL_TRACES_SAMPLER
+              value: "parentbased_always_on"
             volumeMounts:
             - name: trusted-ca
               mountPath: /etc/ssl/certs/ca-custom-bundle.crt
@@ -31,6 +36,11 @@
     spec:
       containers:
       - name: pac-watcher
+        env:
+        - name: OTEL_EXPORTER_OTLP_ENDPOINT
+          value: "http://open-telemetry-opentelemetry-collector.konflux-otel.svc.cluster.local:4317"
+        - name: OTEL_TRACES_SAMPLER
+          value: "parentbased_always_on"
         volumeMounts:
         - name: trusted-ca
           mountPath: /etc/ssl/certs/ca-custom-bundle.crt
