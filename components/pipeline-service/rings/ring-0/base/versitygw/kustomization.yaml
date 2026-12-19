@@ -1,0 +1,26 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+generators:
+  - versitygw-helm-generator.yaml
+
+resources:
+  - create-versitygw-bucket-job.yaml
+
+patches:
+  # kustomize's `namespace:` field is not applied to this chart's output, and
+  # the chart templates do not set one, so set it explicitly.
+  - target:
+      labelSelector: app.kubernetes.io/instance=versitygw
+    patch: |-
+      - op: add
+        path: /metadata/namespace
+        value: openshift-pipelines
+  - target:
+      kind: Service
+      name: versitygw
+    patch: |-
+      - op: add
+        path: /metadata/annotations
+        value:
+          service.beta.openshift.io/serving-cert-secret-name: versitygw-tls
