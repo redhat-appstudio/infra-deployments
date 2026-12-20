@@ -37,6 +37,7 @@ spec:
     enable-step-actions: true
     metrics.pipelinerun.level: namespace
     metrics.taskrun.level: namespace
+    metrics.count.enable-reason: true
     # Keep the current behaviour. Pipeline v1.18 turns this on by default.
     set-security-context: false
     options:
@@ -331,10 +332,10 @@ spec:
                       resources:
                         limits:
                           cpu: "1"
-                          memory: 4Gi
+                          memory: 8Gi
                         requests:
                           cpu: "1"
-                          memory: 4Gi
+                          memory: 8Gi
             pipelines-as-code-watcher:
               spec:
                 replicas: 2
