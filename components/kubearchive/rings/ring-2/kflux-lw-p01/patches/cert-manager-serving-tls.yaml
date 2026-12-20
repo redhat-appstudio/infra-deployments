@@ -1,0 +1,48 @@
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: kubearchive-api-server
+  namespace: kubearchive
+  annotations:
+    service.beta.openshift.io/serving-cert-secret-name: null
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: kubearchive-operator-webhooks
+  namespace: kubearchive
+  annotations:
+    service.beta.openshift.io/serving-cert-secret-name: null
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: kubearchive-api-server-certificate
+  namespace: kubearchive
+spec:
+  secretName: kubearchive-api-server-tls
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: kubearchive-operator-certificate
+  namespace: kubearchive
+spec:
+  secretName: kubearchive-operator-tls
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingWebhookConfiguration
+metadata:
+  name: kubearchive-mutating-webhook-configuration
+  annotations:
+    cert-manager.io/inject-ca-from: product-kubearchive/kubearchive-operator-certificate
+    service.beta.openshift.io/inject-cabundle: null
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingWebhookConfiguration
+metadata:
+  name: kubearchive-validating-webhook-configuration
+  annotations:
+    cert-manager.io/inject-ca-from: product-kubearchive/kubearchive-operator-certificate
+    service.beta.openshift.io/inject-cabundle: null
