@@ -1,0 +1,29 @@
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: logging-loki-s3
+  namespace: openshift-logging
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+    argocd.argoproj.io/sync-wave: "-2"  # Must exist before the LokiStack (wave "0")
+spec:
+  dataFrom:
+    - extract:
+        key: staging/platform/terraform/generated/kflux-stg-p02/o11y-loki-cos-credentials
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: appsre-stonesoup-vault
+  target:
+    creationPolicy: Owner
+    deletionPolicy: Delete
+    name: logging-loki-s3
+    template:
+      data:
+        bucketnames: kflux-stg-p02-o11y-loki
+        endpoint: https://s3.direct.us-east.cloud-object-storage.appdomain.cloud
+        region: us-east
+        access_key_id: '{{ .access_key_id }}'
+        # Vault stores secret_access_key; the operator requires access_key_secret
+        access_key_secret: '{{ .secret_access_key }}'

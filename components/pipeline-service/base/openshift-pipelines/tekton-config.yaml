@@ -37,6 +37,7 @@ spec:
     enable-step-actions: true
     metrics.pipelinerun.level: namespace
     metrics.taskrun.level: namespace
+    metrics.count.enable-reason: true
     # Keep the current behaviour. Pipeline v1.18 turns this on by default.
     set-security-context: false
     options:
@@ -90,6 +91,7 @@ spec:
                   effect: "NoSchedule"
             default-timeout-minutes: "120"
             default-imagepullbackoff-timeout: "15m"
+            default-maximum-resolution-timeout: "5m"
         config-leader-election-resolvers:
           data:
             buckets: "4"
@@ -102,7 +104,7 @@ spec:
             fetch-timeout: "2m"
         git-resolver-config:
           data:
-            fetch-timeout: 2m
+            fetch-timeout: 5m
       deployments:
         tekton-operator-proxy-webhook:
           spec:
@@ -331,10 +333,10 @@ spec:
                       resources:
                         limits:
                           cpu: "1"
-                          memory: 4Gi
+                          memory: 8Gi
                         requests:
                           cpu: "1"
-                          memory: 4Gi
+                          memory: 8Gi
             pipelines-as-code-watcher:
               spec:
                 replicas: 2

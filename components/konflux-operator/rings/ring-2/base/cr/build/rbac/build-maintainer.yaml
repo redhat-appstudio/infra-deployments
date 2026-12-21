@@ -39,6 +39,12 @@ rules:
       - pipelinesascode.tekton.dev
     resources:
       - repositories
+  - verbs:
+      - create
+    apiGroups:
+      - tekton.dev
+    resources:
+      - pipelineruns
 ---
 kind: ClusterRoleBinding
 apiVersion: rbac.authorization.k8s.io/v1

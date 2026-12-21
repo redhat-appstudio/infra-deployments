@@ -26,11 +26,6 @@ spec:
                       - --kube-api-burst=50
                     name: tekton-chains-controller
     transparency.enabled: "false"
-  params:
-  - name: createRbacResource
-    value: "false"
-  - name: createCABundleConfigMaps
-    value: "false"
   pipeline:
     default-service-account: default
     enable-api-fields: alpha
@@ -42,6 +37,8 @@ spec:
     enable-step-actions: true
     metrics.pipelinerun.level: namespace
     metrics.taskrun.level: namespace
+    # Keep the current behaviour. Pipeline v1.18 turns this on by default.
+    set-security-context: false
     options:
       configMaps:
         feature-flags:
@@ -371,6 +368,17 @@ spec:
                         requests:
                           cpu: 400m
                           memory: 256Mi
+      namespaceSync:
+        createPipelineSA: false
+        createSCCRoleBinding: false
+        createEditRoleBinding: false
+        createCABundles: false
+      # Konflux does not use OpenShift Builds. The operator turns these on by
+      # default when the blocks are missing, so keep them off explicitly.
+      shipwrightBuild:
+        enabled: false
+      sharedResource:
+        enabled: false
   profile: all
   pruner:
     disabled: false
