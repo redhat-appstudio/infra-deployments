@@ -14,6 +14,23 @@ configMapGenerator:
     literals:
       - URL=https://kubearchive-api-server-product-kubearchive.kflux-lw-p01-23c2640bcea594f87bc757d4116925b2-0000.us-east.containers.appdomain.cloud
 
+replacements:
+  - source:
+      kind: ConfigMap
+      name: kubearchive-api-url
+      fieldPath: data.URL
+      options:
+        delimiter: /
+        index: 2  # Hostname in https://<host>.
+    targets:
+      - select:
+          kind: Ingress
+          name: kubearchive-api-server
+        fieldPaths:
+          - spec.rules.0.host
+        options:
+          create: true
+
 patches:
   - path: patches/database-secret-key-patch.yaml
     target:
