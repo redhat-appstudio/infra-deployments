@@ -14,6 +14,23 @@ configMapGenerator:
     literals:
       - URL=https://kubearchive-api-server-product-kubearchive.apps.stone-prod-p01.wcfb.p1.openshiftapps.com
 
+replacements:
+  - source:
+      kind: ConfigMap
+      name: kubearchive-api-url
+      fieldPath: data.URL
+      options:
+        delimiter: /
+        index: 2  # Hostname in https://<host>.
+    targets:
+      - select:
+          kind: Ingress
+          name: kubearchive-api-server
+        fieldPaths:
+          - spec.rules.0.host
+        options:
+          create: true
+
 patches:
   - path: patches/database-secret-key-patch.yaml
     target:
