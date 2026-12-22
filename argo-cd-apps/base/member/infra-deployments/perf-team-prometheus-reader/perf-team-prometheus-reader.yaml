@@ -2,6 +2,9 @@ apiVersion: argoproj.io/v1alpha1
 kind: ApplicationSet
 metadata:
   name: perf-team-prometheus-reader
+  labels:
+    appstudio.redhat.com/deployment-clusters: tenant
+    appstudio.redhat.com/hub-only: "true"
 spec:
   generators:
     - merge:

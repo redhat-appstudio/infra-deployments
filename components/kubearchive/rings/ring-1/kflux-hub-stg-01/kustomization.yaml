@@ -3,6 +3,7 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - ../base
+  - kubearchive-api-server-ingress.yaml
 
 namespace: product-kubearchive
 
@@ -28,3 +29,9 @@ patches:
   - path: patches/sink-database-ca-patch.yaml
   - path: patches/api-server-database-ca-patch.yaml
   - path: patches/schema-migration-database-ca-patch.yaml
+  - path: patches/api-server-route-delete-patch.yaml
+    target:
+      name: kubearchive-api-server
+      kind: Route
+      group: route.openshift.io
+      version: v1

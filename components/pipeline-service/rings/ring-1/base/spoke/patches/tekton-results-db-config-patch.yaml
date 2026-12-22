@@ -1,0 +1,22 @@
+# The operator points each watcher at its local Results API.
+# Only the hub runs migrations against the shared database.
+- op: replace
+  path: /spec/result/db_enable_auto_migration
+  value: false
+- op: add
+  path: /spec/result/options/deployments/tekton-results-api/spec/template/spec/containers/0/env/-
+  value:
+    name: DB_PORT
+    valueFrom:
+      secretKeyRef:
+        name: tekton-results-database
+        key: db.port
+- op: replace
+  path: /spec/result/options/deployments/tekton-results-api/spec/template/spec/volumes/0
+  value:
+    name: db-tls-ca
+    secret:
+      secretName: tekton-results-database
+      items:
+        - key: tekton-results-db-ca.pem
+          path: tekton-results-db-ca.pem

@@ -1,0 +1,14 @@
+# Enables the Observe > Logs view in OpenShift web console
+# https://docs.redhat.com/en/documentation/red_hat_openshift_logging/6.4/html/installing_logging/installing-the-cluster-observability-operator#enabling-the-logs-tab_installing-the-cluster-observability-operator
+apiVersion: observability.openshift.io/v1alpha1
+kind: UIPlugin
+metadata:
+  name: logging
+spec:
+  type: Logging
+  logging:
+    lokiStack:
+      name: logging-loki
+    logsLimit: 50
+    timeout: 30s
+    schema: select

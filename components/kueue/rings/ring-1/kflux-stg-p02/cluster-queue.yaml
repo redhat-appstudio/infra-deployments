@@ -24,13 +24,14 @@ spec:
     - memory
     - aws-ip
     - mintmaker
+    - konflux-release
     flavors:
     - name: default-flavor
       resources:
       - name: tekton.dev/pipelineruns
-        nominalQuota: '280'
+        nominalQuota: '500'
       - name: konflux-ci-dev-token
-        nominalQuota: '280'
+        nominalQuota: '400'
       - name: cpu
         nominalQuota: 1k
       - name: memory
@@ -39,6 +40,8 @@ spec:
         nominalQuota: '250'
       - name: mintmaker
         nominalQuota: '150'
+      - name: konflux-release
+        nominalQuota: '100'
   - coveredResources:
     - linux-amd64
     - linux-arm64

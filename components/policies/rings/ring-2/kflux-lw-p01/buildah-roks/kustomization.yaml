@@ -5,3 +5,7 @@ resources:
 - buildah-roks-scc.yaml
 - buildah-roks-scc-clusterrole.yaml
 - buildah-roks-scc-clusterrolebinding.yaml
+# Kept after the policy revert: it keeps konflux-pipelines-runner-bindings under
+# build-service control while the generated grants are pruned, so no tenant can
+# forge a subject in that window. Removed in a follow-up once the generator is gone.
+- protect-build-runner-binding-vap.yaml

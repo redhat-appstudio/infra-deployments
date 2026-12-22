@@ -1,0 +1,34 @@
+apiVersion: kueue.x-k8s.io/v1beta2
+kind: MultiKueueCluster
+metadata:
+  name: spoke-name
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+    argocd.argoproj.io/sync-wave: '10'
+spec:
+  clusterSource:
+    kubeConfig:
+      locationType: Secret
+      location: multikueue
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: multikueue
+  namespace: openshift-kueue-operator
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+    argocd.argoproj.io/sync-wave: '-1'
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: appsre-stonesoup-vault
+  target:
+    name: multikueue
+    creationPolicy: Owner
+  data:
+  - secretKey: kubeconfig
+    remoteRef:
+      key: staging/platform/terraform/generated/kflux-hub-stg-01/spoke-name/multikueue-kubeconfig
+      property: kubeconfig

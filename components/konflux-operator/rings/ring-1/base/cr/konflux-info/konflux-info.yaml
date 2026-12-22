@@ -7,10 +7,10 @@ spec:
     spec:
       clusterConfig:
         data:
-          allowCacheProxy: true
+          additionalCBOMGenerationRulesImage: image-registry.openshift-image-registry.svc:5000/crypto-scanner/crypto-rules-image:latest
+          allowCacheProxy: false
           allowPackageRegistryProxy: true
-          httpProxy: squid.container-image-proxy.svc.cluster.local:3128
-          noProxy: ""
+          enableCBOMGenerationTask: true
           packageRegistryProxyGomodUrl: https://artifact-registry-proxy.artifact-registry-proxy.svc.cluster.local/repository/go-proxy
           packageRegistryProxyNpmUrl: https://artifact-registry-proxy.artifact-registry-proxy.svc.cluster.local/repository/npm-proxy
           packageRegistryProxyPipUrl: https://artifact-registry-proxy.artifact-registry-proxy.svc.cluster.local/repository/pypi-proxy/simple
@@ -31,6 +31,4 @@ spec:
                 config:
                   url: "https://bombino.preprod.api.redhat.com/v1/sbom/quay/push"
       banner:
-        items:
-          - summary: "**Konflux clusters are temporarily blocked and PipelineRuns will not run.** Builds, tests and releases are paused; retrying will not help. Follow **#konflux-users** for updates and [open a user support ticket](https://redhat.enterprise.slack.com/archives/C04PZ7H0VA8) if you need help."
-            type: danger
+        items: []

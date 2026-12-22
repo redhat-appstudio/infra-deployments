@@ -7,6 +7,7 @@ on:
       - .github/workflows/forbid-clusterpolicies.yaml
       - hack/forbid-clusterpolicies.sh
       - hack/kustomize-build-with-retry.sh
+      - hack/setup-kustomize-with-retry.sh
       - 'components/**'
       - '!components/policies/**'
       - '!components/policies/**'
@@ -19,9 +20,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Setup Kustomize
-        uses: multani/action-setup-kustomize@bf96e027caf74ab03bb3f79bac2addb331b28f1d
-        with:
-          version: 5.8.1
+        run: ./hack/setup-kustomize-with-retry.sh 5.8.1
 
       - name: Run forbid-clusterpolicies script
         env:

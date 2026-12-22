@@ -143,6 +143,20 @@ spec:
             configMap:
               name: ocp-injected-certs
           containers:
+            - name: grafana
+              resources:
+                requests:
+                  cpu: "1"
+                  memory: "4Gi"
+                limits:
+                  cpu: "1"
+                  memory: "5Gi"
+              env:
+                # https://redhat.atlassian.net/browse/PVO11Y-5132
+                - name: GOMEMLIMIT
+                  valueFrom:
+                    resourceFieldRef:
+                      resource: requests.memory
             - name: grafana-proxy
               args:
                 - '-provider=openshift'

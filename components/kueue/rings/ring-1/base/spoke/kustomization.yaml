@@ -1,0 +1,18 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../multikueue
+  - syncer-service-secret-update-rbac.yaml
+
+# Split the hub's 280 dispatch slots evenly across the two staging spokes.
+patches:
+  - target:
+      kind: ClusterQueue
+      name: cluster-pipeline-queue
+    patch: |-
+      - op: replace
+        path: /spec/resourceGroups/0/flavors/0/resources/0/nominalQuota
+        value: '140'
+      - op: replace
+        path: /spec/resourceGroups/0/flavors/0/resources/1/nominalQuota
+        value: '140'

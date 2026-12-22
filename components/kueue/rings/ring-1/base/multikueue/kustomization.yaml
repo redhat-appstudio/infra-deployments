@@ -1,0 +1,49 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+- ../base-snapshot
+- ../pipeline-queue
+- resource-flavors.yaml
+
+patches:
+- target:
+    kind: Kueue
+    name: cluster
+    namespace: openshift-kueue-operator
+  patch: |-
+    - op: add
+      path: /spec/config/multiKueue
+      value:
+        externalFrameworks:
+          - group: tekton.dev
+            version: v1
+            resource: pipelineruns
+# The Pipelines Operator installs Tekton Kueue in openshift-pipelines.
+- target:
+    namespace: tekton-kueue
+  patch: |-
+    - op: replace
+      path: /metadata/namespace
+      value: openshift-pipelines
+- target:
+    kind: ClusterRoleBinding
+    name: prometheus-tekton-kueue-metrics-reader
+  patch: |-
+    - op: replace
+      path: /subjects/0/namespace
+      value: openshift-pipelines
+- target:
+    kind: ServiceMonitor
+    name: tekton-kueue-controller
+  patch: |-
+    - op: replace
+      path: /spec/endpoints/0/tlsConfig/serverName
+      value: tekton-kueue-controller-manager-metrics-service.openshift-pipelines.svc.cluster.local
+- target:
+    kind: ServiceMonitor
+    name: tekton-kueue-webhook
+  patch: |-
+    - op: replace
+      path: /spec/endpoints/0/tlsConfig/serverName
+      value: tekton-kueue-webhook-service.openshift-pipelines.svc.cluster.local

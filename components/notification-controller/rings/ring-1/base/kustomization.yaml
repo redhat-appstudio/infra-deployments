@@ -4,16 +4,19 @@ kind: Kustomization
 namespace: notification-controller
 
 resources:
-- https://github.com/konflux-ci/notification-service/config/default?ref=8dad211288fc7ed31ebc369706e77ceeb9038878
-- aws-sns-es.yaml
+- https://github.com/konflux-ci/notification-service/config/default?ref=34e2dfc9e1b34ba80f8fd53328a33dd8aac34a49
 
 images:
   - name: quay.io/konflux-ci/notification-service
     newName: quay.io/konflux-ci/notification-service
-    newTag: 8dad211288fc7ed31ebc369706e77ceeb9038878
+    newTag: 34e2dfc9e1b34ba80f8fd53328a33dd8aac34a49
 
 patches:
   - path: patches/topic_region_add-patch.yaml
+    target:
+      name: notification-controller-controller-manager
+      kind: Deployment
+  - path: patches/increase-memory-patch.yaml
     target:
       name: notification-controller-controller-manager
       kind: Deployment
@@ -21,3 +24,11 @@ patches:
     target:
       name: notification-controller-controller-manager
       kind: Deployment
+  - path: patches/irsa-sa-annotation-patch.yaml
+    target:
+      kind: ServiceAccount
+      name: notification-controller-controller-manager
+  - path: patches/remove-static-aws-credentials-patch.yaml
+    target:
+      kind: Deployment
+      name: notification-controller-controller-manager

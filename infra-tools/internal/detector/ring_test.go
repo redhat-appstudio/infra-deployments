@@ -14,12 +14,12 @@ import (
 
 func TestClassifyFileEnv_StagingComponent(t *testing.T) {
 	g := NewWithT(t)
-	g.Expect(detector.ClassifyFileEnv("components/build-service/staging/base/deploy.yaml")).To(Equal(detector.Staging))
+	g.Expect(detector.ClassifyFileEnv("components/has/staging/base/kustomization.yaml")).To(Equal(detector.Staging))
 }
 
 func TestClassifyFileEnv_ProductionComponent(t *testing.T) {
 	g := NewWithT(t)
-	g.Expect(detector.ClassifyFileEnv("components/build-service/production/base/deploy.yaml")).To(Equal(detector.Production))
+	g.Expect(detector.ClassifyFileEnv("components/has/production/base/kustomization.yaml")).To(Equal(detector.Production))
 }
 
 func TestClassifyFileEnv_StagingDownstream(t *testing.T) {
@@ -59,7 +59,7 @@ func TestClassifyFileEnv_ArgoCDOverlayKonfluxPublicStaging(t *testing.T) {
 
 func TestClassifyFileEnv_BaseFile(t *testing.T) {
 	g := NewWithT(t)
-	g.Expect(detector.ClassifyFileEnv("components/build-service/base/deploy.yaml")).To(Equal(detector.Environment("")))
+	g.Expect(detector.ClassifyFileEnv("components/mintmaker/base/kustomization.yaml")).To(Equal(detector.Environment("")))
 }
 
 func TestClassifyFileEnv_RootFile(t *testing.T) {
@@ -69,7 +69,7 @@ func TestClassifyFileEnv_RootFile(t *testing.T) {
 
 func TestClassifyFileEnv_DevelopmentFile(t *testing.T) {
 	g := NewWithT(t)
-	g.Expect(detector.ClassifyFileEnv("components/build-service/development/kustomization.yaml")).To(Equal(detector.Environment("")))
+	g.Expect(detector.ClassifyFileEnv("components/has/development/kustomization.yaml")).To(Equal(detector.Environment("")))
 }
 
 func TestClassifyFileEnv_ConfigsDir(t *testing.T) {
@@ -85,8 +85,8 @@ func TestCheckRingDeployment_DirectConflict(t *testing.T) {
 	g := NewWithT(t)
 
 	changed := []string{
-		"components/build-service/staging/base/deploy.yaml",
-		"components/build-service/production/base/deploy.yaml",
+		"components/has/staging/base/kustomization.yaml",
+		"components/has/production/base/kustomization.yaml",
 	}
 	affected := map[detector.Environment]bool{detector.Staging: true, detector.Production: true}
 
@@ -94,24 +94,25 @@ func TestCheckRingDeployment_DirectConflict(t *testing.T) {
 
 	g.Expect(result.DirectConflict).To(BeTrue())
 	g.Expect(result.IndirectConflict).To(BeFalse())
-	g.Expect(result.StagingFiles).To(ConsistOf("components/build-service/staging/base/deploy.yaml"))
-	g.Expect(result.ProductionFiles).To(ConsistOf("components/build-service/production/base/deploy.yaml"))
+	g.Expect(result.StagingFiles).To(ConsistOf("components/has/staging/base/kustomization.yaml"))
+	g.Expect(result.ProductionFiles).To(ConsistOf("components/has/production/base/kustomization.yaml"))
 }
 
 func TestCheckRingDeployment_DirectConflictMixedComponents(t *testing.T) {
 	g := NewWithT(t)
 
 	changed := []string{
-		"components/integration/staging/base/kustomization.yaml",
-		"components/pipeline-service/production/base/kustomization.yaml",
+		"components/has/staging/base/kustomization.yaml",
+		"components/monitoring/prometheus/production/base/kustomization.yaml",
 	}
 	affected := map[detector.Environment]bool{detector.Staging: true, detector.Production: true}
 
 	result := detector.CheckRingDeployment(changed, affected, nil)
 
 	g.Expect(result.DirectConflict).To(BeTrue())
-	g.Expect(result.StagingFiles).To(HaveLen(1))
-	g.Expect(result.ProductionFiles).To(HaveLen(1))
+	g.Expect(result.IndirectConflict).To(BeFalse())
+	g.Expect(result.StagingFiles).To(ConsistOf("components/has/staging/base/kustomization.yaml"))
+	g.Expect(result.ProductionFiles).To(ConsistOf("components/monitoring/prometheus/production/base/kustomization.yaml"))
 }
 
 func TestCheckRingDeployment_DirectConflictDownstream(t *testing.T) {
@@ -164,7 +165,7 @@ func TestCheckRingDeployment_IndirectConflict(t *testing.T) {
 	g := NewWithT(t)
 
 	changed := []string{
-		"components/build-service/base/deploy.yaml",
+		"components/mintmaker/base/kustomization.yaml",
 	}
 	affected := map[detector.Environment]bool{detector.Staging: true, detector.Production: true}
 
@@ -180,9 +181,9 @@ func TestCheckRingDeployment_IndirectConflictMultipleBaseFiles(t *testing.T) {
 	g := NewWithT(t)
 
 	changed := []string{
-		"components/build-service/base/deploy.yaml",
-		"components/build-service/base/rbac.yaml",
-		"components/integration/base/kustomization.yaml",
+		"components/mintmaker/base/kustomization.yaml",
+		"components/mintmaker/base/rbac/kustomization.yaml",
+		"components/pipeline-service/base/kustomization.yaml",
 	}
 	affected := map[detector.Environment]bool{detector.Staging: true, detector.Production: true}
 
@@ -200,8 +201,8 @@ func TestCheckRingDeployment_StagingOnly(t *testing.T) {
 	g := NewWithT(t)
 
 	changed := []string{
-		"components/build-service/staging/base/deploy.yaml",
-		"components/build-service/staging/stone-stage-p01/patch.yaml",
+		"components/has/staging/base/kustomization.yaml",
+		"components/has/staging/stone-stage-p01/kustomization.yaml",
 	}
 	affected := map[detector.Environment]bool{detector.Staging: true}
 
@@ -221,8 +222,8 @@ func TestCheckRingDeployment_ProductionOnly(t *testing.T) {
 	g := NewWithT(t)
 
 	changed := []string{
-		"components/build-service/production/base/deploy.yaml",
-		"components/build-service/production/kflux-ocp-p01/patch.yaml",
+		"components/has/production/base/kustomization.yaml",
+		"components/has/production/kflux-ocp-p01/kustomization.yaml",
 	}
 	affected := map[detector.Environment]bool{detector.Production: true}
 
@@ -260,8 +261,8 @@ func TestCheckRingDeployment_StagingDirectProductionIndirect(t *testing.T) {
 	g := NewWithT(t)
 
 	changed := []string{
-		"components/build-service/staging/base/deploy.yaml",
-		"components/build-service/base/common.yaml",
+		"components/has/staging/base/kustomization.yaml",
+		"components/mintmaker/base/mintmaker-controller-manager-token-secret.yaml",
 	}
 	affected := map[detector.Environment]bool{detector.Staging: true, detector.Production: true}
 

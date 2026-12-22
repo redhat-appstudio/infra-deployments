@@ -1,0 +1,10 @@
+# TEMPORARY: pin pac-controller memory to 8Gi on ring-2 until the base
+# 4Gi->8Gi change (same PR) is promoted into the ring-2 base-snapshot,
+# then remove this patch and its kustomization entry.
+# Context: KONFLUX-16939 (OOM) / KONFLUX-17089 (silent event loss).
+- op: replace
+  path: /spec/platforms/openshift/pipelinesAsCode/options/deployments/pipelines-as-code-controller/spec/template/spec/containers/0/resources/limits/memory
+  value: 8Gi
+- op: replace
+  path: /spec/platforms/openshift/pipelinesAsCode/options/deployments/pipelines-as-code-controller/spec/template/spec/containers/0/resources/requests/memory
+  value: 8Gi
