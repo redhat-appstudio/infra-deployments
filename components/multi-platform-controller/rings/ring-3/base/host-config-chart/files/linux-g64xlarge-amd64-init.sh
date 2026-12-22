@@ -2,9 +2,6 @@
 
 set -xeuo pipefail
 
-# Close MPC's readiness signal until SSH auth is actually usable
-systemctl stop sshd.service
-
 configure_nvidia_cdi() {
   # generate Nvidia CDI with retry
   for i in {1..10}; do
@@ -61,4 +58,6 @@ chmod a+rw /etc/cdi/nvidia.yaml
 chmod a+rw /var/run/cdi/nvidia.yaml
 
 # Open port 22 only after GPU setup so MPC's readiness check means the host is ready
-systemctl start sshd.service
+systemctl unmask sshd.service
+systemctl unmask sshd.socket || true
+systemctl enable --now sshd.service
