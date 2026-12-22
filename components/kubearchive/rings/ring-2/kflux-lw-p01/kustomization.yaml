@@ -14,6 +14,23 @@ configMapGenerator:
     literals:
       - URL=https://kubearchive-api-server-product-kubearchive.kflux-lw-p01-23c2640bcea594f87bc757d4116925b2-0000.us-east.containers.appdomain.cloud
 
+replacements:
+  - source:
+      kind: ConfigMap
+      name: kubearchive-api-url
+      fieldPath: data.URL
+      options:
+        delimiter: /
+        index: 2  # Hostname in https://<host>.
+    targets:
+      - select:
+          kind: Ingress
+          name: kubearchive-api-server
+        fieldPaths:
+          - spec.rules.0.host
+        options:
+          create: true
+
 patches:
   - path: patches/database-secret-key-patch.yaml
     target:
@@ -29,5 +46,20 @@ patches:
       name: database-secret
   - path: patches/api-server-rate-limits-patch.yaml
   - path: patches/operator-monitor-all-namespaces-patch.yaml
+  - path: patches/api-server-certificate-secretname-patch.yaml
+    target:
+      group: cert-manager.io
+      version: v1
+      kind: Certificate
+      name: kubearchive-api-server-certificate
+  - path: patches/operator-certificate-secretname-patch.yaml
+    target:
+      group: cert-manager.io
+      version: v1
+      kind: Certificate
+      name: kubearchive-operator-certificate
+  - path: patches/mutating-webhook-inject-cabundle-patch.yaml
+  - path: patches/validating-webhook-inject-cabundle-patch.yaml
+  - path: patches/cert-manager-serving-tls.yaml
   - path: patches/api-server-route-delete-patch.yaml
 
