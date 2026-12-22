@@ -1,0 +1,26 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kubearchive-api-server
+  namespace: kubearchive
+spec:
+  template:
+    spec:
+      volumes:
+        - name: tls-secret
+          secret:
+            secretName: kubearchive-api-server-tls-pending
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kubearchive-operator
+  namespace: kubearchive
+spec:
+  template:
+    spec:
+      volumes:
+        - name: cert
+          secret:
+            secretName: kubearchive-operator-tls-pending
