@@ -50,3 +50,7 @@ chown ec2-user /home/ec2-user/.ssh/authorized_keys
 chmod 600 /home/ec2-user/.ssh/authorized_keys
 chmod 700 /home/ec2-user/.ssh
 restorecon -r /home/ec2-user
+
+systemctl unmask sshd.service
+systemctl unmask sshd.socket || true
+systemctl enable --now sshd.service
