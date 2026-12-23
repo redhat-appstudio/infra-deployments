@@ -1,0 +1,14 @@
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: no-task-label-pod
+spec:
+  containers:
+    - name: step-no-label
+      image: quay.io/konflux-ci/buildah:test
+      imagePullPolicy: Always
+      resources:
+        requests:
+          memory: 1Gi
+          cpu: 100m

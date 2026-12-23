@@ -1,0 +1,158 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/kyverno/chainsaw/main/.schemas/json/test-chainsaw-v1alpha1.json
+---
+apiVersion: chainsaw.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: set-resources-when-requests-defined
+  labels:
+    test: set-resources-when-requests-defined
+spec:
+  concurrent: false
+  description: |
+    Creating a buildah-oci-ta task pod whose container already defines resource
+    requests replaces requests with 2Gi/500m, sets limits to 4Gi/2 and forces
+    imagePullPolicy to IfNotPresent.
+  steps:
+    - name: given-policy
+      try:
+        - apply:
+            file: ../taskruns-cluster-policy.yaml
+        - assert:
+            file: chainsaw-assert-clusterpolicy.yaml
+    - name: when-matching-pod-with-requests-is-created
+      try:
+        - create:
+            file: resources/buildah-oci-ta-pod-with-requests.yaml
+        - assert:
+            file: resources/expected-buildah-oci-ta-pod-with-requests.yaml
+---
+apiVersion: chainsaw.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: set-resources-on-matching-task
+  labels:
+    test: set-resources-on-matching-task
+spec:
+  concurrent: false
+  description: |
+    Creating a verify-enterprise-contract task pod with a container that defines
+    resource requests also gets the requests/limits overrides.
+  steps:
+    - name: given-policy
+      try:
+        - apply:
+            file: ../taskruns-cluster-policy.yaml
+        - assert:
+            file: chainsaw-assert-clusterpolicy.yaml
+    - name: when-matching-pod-with-requests-is-created
+      try:
+        - create:
+            file: resources/verify-enterprise-contract-pod-with-requests.yaml
+        - assert:
+            file: resources/expected-verify-enterprise-contract-pod-with-requests.yaml
+---
+apiVersion: chainsaw.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: no-resources-when-requests-absent
+  labels:
+    test: no-resources-when-requests-absent
+spec:
+  concurrent: false
+  description: |
+    Creating a matching task pod whose container does not define resource
+    requests does not inject requests/limits, but imagePullPolicy is still
+    forced to IfNotPresent.
+  steps:
+    - name: given-policy
+      try:
+        - apply:
+            file: ../taskruns-cluster-policy.yaml
+        - assert:
+            file: chainsaw-assert-clusterpolicy.yaml
+    - name: when-matching-pod-without-requests-is-created
+      try:
+        - create:
+            file: resources/buildah-oci-ta-pod-without-requests.yaml
+        - assert:
+            file: resources/expected-buildah-oci-ta-pod-without-requests.yaml
+        - script:
+            content: >-
+              test -z "$(kubectl get pod buildah-oci-ta-pod -n $NAMESPACE
+              -o jsonpath='{.spec.containers[0].resources.requests}')" &&
+              test -z "$(kubectl get pod buildah-oci-ta-pod -n $NAMESPACE
+              -o jsonpath='{.spec.containers[0].resources.limits}')"
+---
+apiVersion: chainsaw.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: noop-when-task-label-does-not-match
+  labels:
+    test: noop-when-task-label-does-not-match
+spec:
+  concurrent: false
+  description: |
+    Creating a *-pod with a tekton.dev/task label that is not in the supported
+    list leaves the pod unchanged.
+  steps:
+    - name: given-policy
+      try:
+        - apply:
+            file: ../taskruns-cluster-policy.yaml
+        - assert:
+            file: chainsaw-assert-clusterpolicy.yaml
+    - name: when-pod-with-unsupported-task-is-created
+      try:
+        - create:
+            file: resources/unsupported-task-pod.yaml
+        - assert:
+            file: resources/unsupported-task-pod.yaml
+---
+apiVersion: chainsaw.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: noop-when-pod-name-does-not-end-with-pod
+  labels:
+    test: noop-when-pod-name-does-not-end-with-pod
+spec:
+  concurrent: false
+  description: |
+    Creating a pod with a supported tekton.dev/task label but a name that does
+    not end in -pod leaves the pod unchanged.
+  steps:
+    - name: given-policy
+      try:
+        - apply:
+            file: ../taskruns-cluster-policy.yaml
+        - assert:
+            file: chainsaw-assert-clusterpolicy.yaml
+    - name: when-pod-with-unsupported-name-is-created
+      try:
+        - create:
+            file: resources/buildah-oci-ta-no-pod-suffix.yaml
+        - assert:
+            file: resources/buildah-oci-ta-no-pod-suffix.yaml
+---
+apiVersion: chainsaw.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: noop-when-task-label-missing
+  labels:
+    test: noop-when-task-label-missing
+spec:
+  concurrent: false
+  description: |
+    Creating a *-pod without the tekton.dev/task label leaves the pod unchanged.
+  steps:
+    - name: given-policy
+      try:
+        - apply:
+            file: ../taskruns-cluster-policy.yaml
+        - assert:
+            file: chainsaw-assert-clusterpolicy.yaml
+    - name: when-pod-without-task-label-is-created
+      try:
+        - create:
+            file: resources/no-task-label-pod.yaml
+        - assert:
+            file: resources/no-task-label-pod.yaml
