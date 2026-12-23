@@ -1,0 +1,42 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: pvsec-viewer
+rules:
+  # The crypto-scanner namespace/project object itself
+  - apiGroups:
+      - ""
+    resources:
+      - namespaces
+    resourceNames:
+      - crypto-scanner
+    verbs:
+      - get
+  - apiGroups:
+      - project.openshift.io
+    resources:
+      - projects
+    resourceNames:
+      - crypto-scanner
+    verbs:
+      - get
+  # ImageStreams, including their status and tags
+  - apiGroups:
+      - image.openshift.io
+    resources:
+      - imagestreams
+      - imagestreams/status
+      - imagestreamtags
+    verbs:
+      - get
+      - list
+      - watch
+  # ExternalSecrets (status/sync conditions), not the resulting Secrets
+  - apiGroups:
+      - external-secrets.io
+    resources:
+      - externalsecrets
+    verbs:
+      - get
+      - list
+      - watch
