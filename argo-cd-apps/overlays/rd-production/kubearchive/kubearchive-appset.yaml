@@ -5,6 +5,12 @@ metadata:
   labels:
     appstudio.redhat.com/deployment-clusters: "tenant"
 spec:
+  ignoreApplicationDifferences:
+    - name: kubearchive-kflux-lw-p01
+      jsonPointers:
+        - /spec/ignoreDifferences
+        - /spec/syncPolicy/syncOptions
+
   generators:
     - merge:
         mergeKeys:
