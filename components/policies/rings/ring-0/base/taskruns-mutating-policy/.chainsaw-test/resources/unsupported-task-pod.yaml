@@ -1,0 +1,16 @@
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: unsupported-task-pod
+  labels:
+    tekton.dev/task: unrelated-task
+spec:
+  containers:
+    - name: step-unrelated
+      image: quay.io/konflux-ci/unrelated:test
+      imagePullPolicy: Always
+      resources:
+        requests:
+          memory: 1Gi
+          cpu: 100m

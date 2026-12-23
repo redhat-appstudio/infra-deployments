@@ -1,0 +1,12 @@
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: buildah-oci-ta-pod
+  labels:
+    tekton.dev/task: buildah-oci-ta
+spec:
+  containers:
+    - name: step-build-container
+      image: quay.io/konflux-ci/buildah:test
+      imagePullPolicy: Always
