@@ -16,9 +16,9 @@ spec:
     - name: given-policy
       try:
         - apply:
-            file: ../taskruns-cluster-policy.yaml
+            file: ../taskruns-mutating-policy.yaml
         - assert:
-            file: chainsaw-assert-clusterpolicy.yaml
+            file: chainsaw-assert-mutatingpolicy.yaml
     - name: when-matching-pod-with-requests-is-created
       try:
         - create:
@@ -41,9 +41,9 @@ spec:
     - name: given-policy
       try:
         - apply:
-            file: ../taskruns-cluster-policy.yaml
+            file: ../taskruns-mutating-policy.yaml
         - assert:
-            file: chainsaw-assert-clusterpolicy.yaml
+            file: chainsaw-assert-mutatingpolicy.yaml
     - name: when-matching-pod-with-requests-is-created
       try:
         - create:
@@ -67,9 +67,9 @@ spec:
     - name: given-policy
       try:
         - apply:
-            file: ../taskruns-cluster-policy.yaml
+            file: ../taskruns-mutating-policy.yaml
         - assert:
-            file: chainsaw-assert-clusterpolicy.yaml
+            file: chainsaw-assert-mutatingpolicy.yaml
     - name: when-matching-pod-without-requests-is-created
       try:
         - create:
@@ -98,9 +98,9 @@ spec:
     - name: given-policy
       try:
         - apply:
-            file: ../taskruns-cluster-policy.yaml
+            file: ../taskruns-mutating-policy.yaml
         - assert:
-            file: chainsaw-assert-clusterpolicy.yaml
+            file: chainsaw-assert-mutatingpolicy.yaml
     - name: when-pod-with-unsupported-task-is-created
       try:
         - create:
@@ -123,9 +123,9 @@ spec:
     - name: given-policy
       try:
         - apply:
-            file: ../taskruns-cluster-policy.yaml
+            file: ../taskruns-mutating-policy.yaml
         - assert:
-            file: chainsaw-assert-clusterpolicy.yaml
+            file: chainsaw-assert-mutatingpolicy.yaml
     - name: when-pod-with-unsupported-name-is-created
       try:
         - create:
@@ -147,9 +147,9 @@ spec:
     - name: given-policy
       try:
         - apply:
-            file: ../taskruns-cluster-policy.yaml
+            file: ../taskruns-mutating-policy.yaml
         - assert:
-            file: chainsaw-assert-clusterpolicy.yaml
+            file: chainsaw-assert-mutatingpolicy.yaml
     - name: when-pod-without-task-label-is-created
       try:
         - create:

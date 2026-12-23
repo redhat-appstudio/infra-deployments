@@ -1,0 +1,80 @@
+---
+apiVersion: policies.kyverno.io/v1
+kind: MutatingPolicy
+metadata:
+  annotations:
+    policies.kyverno.io/description: |
+      This policy applies resource requests and limits to specific Tekton task pods:
+      - buildah-oci-ta (build-container)
+      - verify-enterprise-contract
+      - prefetch-dependencies
+      - clamav-scan
+      - clair-scan
+      Resources are only set when the container already has resources defined.
+  name: tekton-taskrun-resource-policy
+spec:
+  failurePolicy: Fail
+  evaluation:
+    admission:
+      enabled: true
+    background:
+      enabled: false
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE"]
+        resources: ["pods"]
+  matchConditions:
+    - name: match-tekton-task-pods
+      expression: >-
+        object.metadata.name.endsWith('-pod') &&
+        [
+          'buildah-oci-ta',
+          'verify-enterprise-contract',
+          'prefetch-dependencies',
+          'clamav-scan',
+          'clair-scan'
+        ].exists(t, object.metadata.?labels['tekton.dev/task'].orValue('') == t)
+  mutations:
+    # Set requests and limits, but only on containers that already define
+    # resource requests (mirrors the legacy preconditions).
+    - patchType: JSONPatch
+      jsonPatch:
+        expression: |-
+          object.spec.containers
+            .filter(c, c.?resources.?requests.?memory.orValue('') != '' ||
+                        c.?resources.?requests.?cpu.orValue('') != '')
+            .map(c, [
+              JSONPatch{
+                op: "add",
+                path: "/spec/containers/" +
+                      string(object.spec.containers.map(x, x.name).indexOf(c.name)) +
+                      "/resources/requests",
+                value: {"memory": "2Gi", "cpu": "500m"}
+              },
+              JSONPatch{
+                op: "add",
+                path: "/spec/containers/" +
+                      string(object.spec.containers.map(x, x.name).indexOf(c.name)) +
+                      "/resources/limits",
+                value: {"memory": "4Gi", "cpu": "2"}
+              }
+            ])
+            .flatten()
+    # Force imagePullPolicy to IfNotPresent on all containers.
+    - patchType: JSONPatch
+      jsonPatch:
+        expression: |-
+          object.spec.containers
+            .filter(c, c.?imagePullPolicy.orValue('') != 'IfNotPresent')
+            .map(c, [
+              JSONPatch{
+                op: "add",
+                path: "/spec/containers/" +
+                      string(object.spec.containers.map(x, x.name).indexOf(c.name)) +
+                      "/imagePullPolicy",
+                value: "IfNotPresent"
+              }
+            ])
+            .flatten()
