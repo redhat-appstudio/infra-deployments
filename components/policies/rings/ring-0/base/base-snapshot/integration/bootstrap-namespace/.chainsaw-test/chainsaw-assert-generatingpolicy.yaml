@@ -1,0 +1,15 @@
+apiVersion: policies.kyverno.io/v1
+kind: GeneratingPolicy
+metadata:
+  name: init-ns-integration
+status:
+  conditionStatus:
+    (conditions[?type == 'WebhookConfigured']):
+    - reason: Succeeded
+      status: "True"
+      type: WebhookConfigured
+    (conditions[?type == 'RBACPermissionsGranted']):
+    - reason: Succeeded
+      status: "True"
+      type: RBACPermissionsGranted
+    ready: true
