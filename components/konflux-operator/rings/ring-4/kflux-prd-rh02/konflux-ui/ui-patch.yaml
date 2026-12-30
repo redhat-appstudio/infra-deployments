@@ -10,3 +10,11 @@ spec:
           enabled: false
         monitoring:
           cluster: kflux-prd-rh02
+      proxy:
+        endpoints:
+          kubearchive:
+            caBundleSecretRef:
+              namespace: product-kubearchive
+              name: kubearchive-ca
+              key: tls.crt
+
