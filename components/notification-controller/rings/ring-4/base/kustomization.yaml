@@ -5,7 +5,6 @@ namespace: notification-controller
 
 resources:
 - https://github.com/konflux-ci/notification-service/config/default?ref=34e2dfc9e1b34ba80f8fd53328a33dd8aac34a49
-- aws-sns-es.yaml
 
 images:
   - name: quay.io/konflux-ci/notification-service
@@ -25,3 +24,11 @@ patches:
     target:
       name: notification-controller-controller-manager
       kind: Deployment
+  - path: patches/irsa-sa-annotation-patch.yaml
+    target:
+      kind: ServiceAccount
+      name: notification-controller-controller-manager
+  - path: patches/remove-static-aws-credentials-patch.yaml
+    target:
+      kind: Deployment
+      name: notification-controller-controller-manager

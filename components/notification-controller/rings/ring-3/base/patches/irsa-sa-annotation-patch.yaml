@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: notification-controller-controller-manager
+  annotations:
+    # Production SNS publish role from KFLUXINFRA-5368 / konflux-iac !496
+    eks.amazonaws.com/role-arn: arn:aws:iam::520050076864:role/production-notification-controller-sns-role
