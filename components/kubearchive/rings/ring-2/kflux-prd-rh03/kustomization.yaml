@@ -40,5 +40,13 @@ patches:
   - path: patches/operator-webhooks-service-cert-patch.yaml
   - path: patches/mutating-webhook-inject-cabundle-patch.yaml
   - path: patches/validating-webhook-inject-cabundle-patch.yaml
+  - path: patches/api-server-service-remove-serving-cert-patch.yaml
+    target:
+      kind: Service
+      name: kubearchive-api-server
+  - path: patches/api-server-service-remove-serving-cert-patch.yaml
+    target:
+      kind: Service
+      name: kubearchive-operator-webhooks
   - path: patches/api-server-route-delete-patch.yaml
 
