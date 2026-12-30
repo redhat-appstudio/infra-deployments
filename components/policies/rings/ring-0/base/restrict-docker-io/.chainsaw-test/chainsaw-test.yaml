@@ -11,9 +11,9 @@ spec:
   - name: given-cluster-policy-is-ready
     try:
     - apply:
-        file: ../restrict-docker-io-cluster-policy.yaml
+        file: ../restrict-docker-io-vp.yaml
     - assert:
-        file: chainsaw-assert-clusterpolicy.yaml
+        file: chainsaw-assert-validatingpolicy.yaml
   - name: then-docker-io-pod-is-denied
     try:
     - create:
@@ -35,9 +35,9 @@ spec:
   - name: given-cluster-policy-is-ready
     try:
     - apply:
-        file: ../restrict-docker-io-cluster-policy.yaml
+        file: ../restrict-docker-io-vp.yaml
     - assert:
-        file: chainsaw-assert-clusterpolicy.yaml
+        file: chainsaw-assert-validatingpolicy.yaml
   - name: then-index-docker-io-pod-is-denied
     try:
     - create:
@@ -60,9 +60,9 @@ spec:
   - name: given-cluster-policy-is-ready
     try:
     - apply:
-        file: ../restrict-docker-io-cluster-policy.yaml
+        file: ../restrict-docker-io-vp.yaml
     - assert:
-        file: chainsaw-assert-clusterpolicy.yaml
+        file: chainsaw-assert-validatingpolicy.yaml
   - name: then-unqualified-image-pod-is-denied
     try:
     - create:
@@ -85,9 +85,9 @@ spec:
   - name: given-cluster-policy-is-ready
     try:
     - apply:
-        file: ../restrict-docker-io-cluster-policy.yaml
+        file: ../restrict-docker-io-vp.yaml
     - assert:
-        file: chainsaw-assert-clusterpolicy.yaml
+        file: chainsaw-assert-validatingpolicy.yaml
   - name: then-allowed-registry-pod-is-created
     try:
     - create:

@@ -1,0 +1,43 @@
+---
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  annotations:
+    policies.kyverno.io/description: |
+      This policy restricts the use of images from docker.io.
+      It blocks images that explicitly reference docker.io or index.docker.io,
+      as well as images without an explicit registry (e.g. ubuntu:latest),
+      which default to docker.io.
+  name: restrict-docker-io-images
+spec:
+  failurePolicy: Fail
+  validationActions:
+    - Deny
+  evaluation:
+    admission:
+      enabled: true
+    background:
+      enabled: false
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE"]
+        resources: ["pods"]
+  validations:
+    - message: The "docker.io" and "index.docker.io" image registries should not be used.
+      expression: |-
+        object.spec.containers.all(c,
+          c.image.contains('/')
+          && !c.image.startsWith('docker.io/')
+          && !c.image.startsWith('index.docker.io/'))
+        && (!has(object.spec.initContainers) ||
+          object.spec.initContainers.all(c,
+            c.image.contains('/')
+            && !c.image.startsWith('docker.io/')
+            && !c.image.startsWith('index.docker.io/')))
+        && (!has(object.spec.ephemeralContainers) ||
+          object.spec.ephemeralContainers.all(c,
+            c.image.contains('/')
+            && !c.image.startsWith('docker.io/')
+            && !c.image.startsWith('index.docker.io/')))
