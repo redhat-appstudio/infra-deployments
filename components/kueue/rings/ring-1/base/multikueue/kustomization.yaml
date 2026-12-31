@@ -13,6 +13,12 @@ patches:
     namespace: openshift-kueue-operator
   patch: |-
     - op: add
+      path: /spec/config/integrations/externalFrameworks
+      value:
+        - group: tekton.dev
+          version: v1
+          resource: pipelineruns
+    - op: add
       path: /spec/config/multiKueue
       value:
         externalFrameworks:
