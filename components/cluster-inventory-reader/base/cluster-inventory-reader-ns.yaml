@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: cluster-inventory-reader
+  # Do NOT add the label konflux-ci.dev/type: tenant to this namespace.
+  # That label applies the tenant policies and generates tenant bootstrap resources
+  # (NetworkPolicies, a konflux-integration-runner ServiceAccount, KubeArchiveConfig, LocalQueue).
