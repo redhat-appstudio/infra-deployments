@@ -23,34 +23,14 @@ create_s3_secret() {
         echo "S3 secret already exists, skipping creation"
         return
     fi
-    USER=minio
+    USER=versityadmin
     PASS="$(openssl rand -base64 20)"
     kubectl create secret generic -n $1 $2 \
       --from-literal=aws_access_key_id="$USER" \
       --from-literal=aws_secret_access_key="$PASS" \
       --from-literal=aws_region='not-applicable' \
       --from-literal=bucket=tekton-results \
-      --from-literal=endpoint='https://minio.openshift-pipelines.svc.cluster.local'
-
-    echo "Creating MinIO config" >&2
-    if kubectl get secret -n openshift-pipelines minio-storage-configuration &>/dev/null; then
-        echo "MinIO config already exists, skipping creation"
-        return
-    fi
-    cat <<EOF | kubectl apply -f -
-apiVersion: v1
-kind: Secret
-metadata:
-  name: minio-storage-configuration
-  namespace: openshift-pipelines
-type: Opaque
-stringData:
-  config.env: |-
-    export MINIO_ROOT_USER="$USER"
-    export MINIO_ROOT_PASSWORD="$PASS"
-    export MINIO_STORAGE_CLASS_STANDARD="EC:1"
-    export MINIO_BROWSER="on"
-EOF
+      --from-literal=endpoint='https://versitygw.openshift-pipelines.svc.cluster.local:9000'
 }
 
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
