@@ -16,6 +16,10 @@ spec:
             enabled: true
           kubearchive:
             enabled: true
+            caBundleSecretRef:
+              namespace: product-kubearchive
+              name: kubearchive-ca
+              key: tls.crt
         replicas: 1
         reverseProxy:
           resources:
