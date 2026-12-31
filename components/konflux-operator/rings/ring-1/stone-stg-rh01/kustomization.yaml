@@ -5,6 +5,7 @@ resources:
   - ../base
   - konflux-ui/backstage-serviceaccount.yaml
   - konflux-ui/rbac.yaml
+  - release/otel-collector-egress-networkpolicy.yaml
   - release/release-service-github-token.yaml
 
 patches:
@@ -27,3 +28,4 @@ patches:
   - path: konflux-info/info-patch.yaml
   - path: konflux-ui/ui-patch.yaml
   - path: namespace-lister/resources-patch.yaml
+  - path: release/tracing-env-patch.yaml
